@@ -181,4 +181,21 @@ public class CartTest {
 
         cart.getItems().clear();
     }
+
+
+    @Test
+    public void getCartId_returnsCorrectId() {
+        Cart cart = new Cart("cart-101", "student-101");
+
+        assertEquals("cart-101", cart.getCartId());
+    }
+
+    @Test
+    public void getStudentId_returnsCorrectId() {
+        Cart cart = new Cart("cart-101", "student-101");
+
+        assertEquals("student-101", cart.getStudentId());
+    }
+
+
 }
