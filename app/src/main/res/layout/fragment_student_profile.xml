@@ -30,6 +30,7 @@
                 android:letterSpacing="0.1" />
 
             <TextView
+                android:id="@+id/tvStudentAvatar"
                 android:layout_width="76dp"
                 android:layout_height="76dp"
                 android:layout_marginTop="13dp"
@@ -142,48 +143,20 @@
                 android:textColor="@color/dark_text"
                 android:textSize="15sp"
                 android:textStyle="bold" />
-        </LinearLayout>
 
-        <!-- Account actions -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="15dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Account"
-                android:textColor="@color/dark_text"
-                android:textSize="17sp"
+            <Button
+                android:id="@+id/btnEditStudentProfile"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="20dp"
+                android:backgroundTint="@color/deep_green"
+                android:text="Edit Profile"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnStudentNotifications"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:gravity="center_vertical"
-                android:text="Notifications                         ›"
-                android:textColor="@color/dark_text"
-                android:textSize="14sp" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/border" />
-
-            <TextView
-                android:id="@+id/btnStudentOrderHistory"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:gravity="center_vertical"
-                android:text="Order History                         ›"
-                android:textColor="@color/dark_text"
-                android:textSize="14sp" />
         </LinearLayout>
+
+
 
         <Button
             android:id="@+id/btnStudentLogout"

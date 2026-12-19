@@ -11,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import android.content.Intent;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -302,8 +303,7 @@ public class CartFragment extends Fragment {
 
         btnProceedCheckout.setOnClickListener(v -> {
 
-            if (currentCart == null
-                    || currentCart.getItems().isEmpty()) {
+            if (currentCart == null || currentCart.getItems().isEmpty()) {
 
                 Toast.makeText(
                         requireContext(),
@@ -314,11 +314,12 @@ public class CartFragment extends Fragment {
                 return;
             }
 
-            Toast.makeText(
+            Intent intent = new Intent(
                     requireContext(),
-                    "Cart is ready. Pickup selection is next!",
-                    Toast.LENGTH_SHORT
-            ).show();
+                    PickupSelectionActivity.class
+            );
+
+            startActivity(intent);
         });
     }
 

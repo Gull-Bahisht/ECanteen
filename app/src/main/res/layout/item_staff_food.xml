@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="13dp"
+    android:layout_marginBottom="12dp"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp"
+    android:background="@drawable/bg_card">
+
+    <ImageView
+        android:id="@+id/ivStaffFoodImage"
+        android:layout_width="85dp"
+        android:layout_height="95dp"
+        android:scaleType="centerCrop"
+        android:background="#FFF0DB"
+        android:contentDescription="Food image"/>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingStart="13dp">
+
+        <TextView
+            android:id="@+id/tvStaffFoodName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Chicken Biryani"
+            android:textColor="@color/dark_text"
+            android:textSize="15sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvStaffFoodCategory"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Meals"
+            android:textColor="@color/secondary_text"
+            android:textSize="12sp"/>
+
+        <TextView
+            android:id="@+id/tvStaffFoodPrice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:text="Rs. 180"
+            android:textColor="@color/fresh_green"
+            android:textSize="16sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvStaffFoodAvailability"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:text="Available"
+            android:textColor="@color/success"
+            android:textSize="12sp"
+            android:textStyle="bold"/>
+
+        <Switch
+            android:id="@+id/switchStaffFoodAvailability"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:text="Available"
+            android:textSize="11sp"
+            android:showText="false"/>
+
+        <TextView
+            android:id="@+id/btnStaffEditFood"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:padding="5dp"
+            android:text="Edit item  ✎"
+            android:textColor="@color/fresh_green"
+            android:textStyle="bold"
+            android:textSize="12sp"/>
+
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnStaffDeleteFood"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:src="@android:drawable/ic_menu_delete"
+        android:background="@android:color/transparent"
+        android:contentDescription="Delete food item"
+        app:tint="@color/error"/>
+
+</LinearLayout>
