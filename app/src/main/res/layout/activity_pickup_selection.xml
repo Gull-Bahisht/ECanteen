@@ -9,7 +9,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="18dp">
+        android:padding="18dp"
+        android:paddingBottom="30dp">
 
         <!-- Back navigation -->
         <TextView
@@ -84,7 +85,7 @@
                 android:id="@+id/tvPickupOrderItems"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Chicken Biryani  ×  1\\nMango Lassi  ×  2"
+                android:text="Chicken Biryani  ×  1&#10;Mango Lassi  ×  2"
                 android:textColor="@color/dark_text"
                 android:textSize="15sp"
                 android:lineSpacingExtra="8dp"/>
@@ -166,62 +167,14 @@
             android:layout_marginTop="5dp"/>
 
         <!-- Time slots -->
+
         <RadioGroup
             android:id="@+id/rgPickupSlots"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:layout_marginTop="13dp">
+            android:layout_marginTop="13dp" />
 
-            <RadioButton
-                android:id="@+id/rbSlotMorning"
-                android:layout_width="match_parent"
-                android:layout_height="62dp"
-                android:background="@drawable/bg_pickup_slot"
-                android:buttonTint="@color/fresh_green"
-                android:paddingHorizontal="15dp"
-                android:text="10:00 AM – 10:30 AM     •     8 left"
-                android:textColor="@color/dark_text"
-                android:textSize="14sp"
-                android:layout_marginBottom="10dp"/>
-
-            <RadioButton
-                android:id="@+id/rbSlotMidMorning"
-                android:layout_width="match_parent"
-                android:layout_height="62dp"
-                android:background="@drawable/bg_pickup_slot"
-                android:buttonTint="@color/fresh_green"
-                android:paddingHorizontal="15dp"
-                android:text="10:30 AM – 11:00 AM     •     5 left"
-                android:textColor="@color/dark_text"
-                android:textSize="14sp"
-                android:layout_marginBottom="10dp"/>
-
-            <RadioButton
-                android:id="@+id/rbSlotNoon"
-                android:layout_width="match_parent"
-                android:layout_height="62dp"
-                android:background="@drawable/bg_pickup_slot"
-                android:buttonTint="@color/fresh_green"
-                android:paddingHorizontal="15dp"
-                android:text="11:00 AM – 11:30 AM     •     3 left"
-                android:textColor="@color/dark_text"
-                android:textSize="14sp"
-                android:layout_marginBottom="10dp"/>
-
-            <RadioButton
-                android:id="@+id/rbSlotAfternoon"
-                android:layout_width="match_parent"
-                android:layout_height="62dp"
-                android:background="@drawable/bg_pickup_slot"
-                android:buttonTint="@color/secondary_text"
-                android:paddingHorizontal="15dp"
-                android:text="12:00 PM – 12:30 PM     •     FULL"
-                android:textColor="@color/secondary_text"
-                android:textSize="14sp"
-                android:enabled="false"/>
-
-        </RadioGroup>
 
         <!-- Continue button -->
         <Button
@@ -229,7 +182,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="27dp"
-            android:layout_marginBottom="22dp"
+            android:layout_marginBottom="40dp"
             android:background="@drawable/bg_button_gradient"
             android:backgroundTint="@null"
             android:text="Review Order"

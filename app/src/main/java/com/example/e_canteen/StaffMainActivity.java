@@ -15,7 +15,8 @@ import androidx.core.view.WindowInsetsCompat;
 
 public class StaffMainActivity extends AppCompatActivity {
 
-    private TextView navDashboard, navStaffOrders, navStaffMenu;
+    private TextView navDashboard, navStaffOrders,
+            navStaffMenu, navStaffPickupSlots, navStaffReports;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,6 +49,8 @@ public class StaffMainActivity extends AppCompatActivity {
         navDashboard = findViewById(R.id.navDashboard);
         navStaffOrders = findViewById(R.id.navStaffOrders);
         navStaffMenu = findViewById(R.id.navStaffMenu);
+        navStaffPickupSlots = findViewById(R.id.navStaffPickupSlots);
+        navStaffReports = findViewById(R.id.navStaffReports);
 
         navDashboard.setOnClickListener(v ->
                 openFragment(new StaffDashboardFragment(), navDashboard));
@@ -57,6 +60,12 @@ public class StaffMainActivity extends AppCompatActivity {
 
         navStaffMenu.setOnClickListener(v ->
                 openFragment(new StaffMenuFragment(), navStaffMenu));
+
+        navStaffPickupSlots.setOnClickListener(v ->
+                openFragment(new StaffPickupSlotsFragment(), navStaffPickupSlots));
+
+        navStaffReports.setOnClickListener(v ->
+                openFragment(new StaffReportsFragment(), navStaffReports));
 
         if (savedInstanceState == null) {
             openFragment(new StaffDashboardFragment(), navDashboard);
@@ -76,7 +85,11 @@ public class StaffMainActivity extends AppCompatActivity {
     private void updateNavigation(TextView selectedItem) {
 
         TextView[] items = {
-                navDashboard, navStaffOrders, navStaffMenu
+                navDashboard,
+                navStaffOrders,
+                navStaffMenu,
+                navStaffPickupSlots,
+                navStaffReports
         };
 
         for (TextView item : items) {

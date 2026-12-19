@@ -1,351 +1,185 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:background="@color/background">
+    android:orientation="vertical"
+    android:background="@color/cream"
+    android:paddingBottom="0dp"
+    android:paddingTop="14dp"
 
-    <LinearLayout
+    android:paddingStart="36dp"
+    android:paddingEnd="36dp"
+    android:fitsSystemWindows="true">
+
+    <!-- Page heading -->
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="18dp">
+        android:text="Manage Orders"
+        android:textColor="@color/dark_text"
+        android:textSize="25sp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:text="View and manage student food orders"
+        android:textColor="@color/secondary_text"
+        android:textSize="14sp" />
+
+    <!-- Search -->
+    <EditText
+        android:id="@+id/etStaffOrderSearch"
+        android:layout_width="match_parent"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_card"
+        android:drawableStart="@android:drawable/ic_menu_search"
+        android:drawablePadding="10dp"
+        android:hint="Search by order number or student..."
+        android:inputType="text"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:singleLine="true"
+        android:textColor="@color/dark_text"
+        android:textColorHint="@color/secondary_text"
+        android:textSize="13sp" />
+
+    <!-- Order filters -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:scrollbars="none"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Manage Orders"
-            android:textColor="@color/text_primary"
-            android:textSize="25sp"
-            android:textStyle="bold"/>
+            android:orientation="horizontal"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:gravity="center_vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:text="Review incoming orders and keep everything moving."
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp"/>
-
-        <!-- Search orders -->
-        <EditText
-            android:id="@+id/etStaffOrderSearch"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="20dp"
-            android:paddingStart="15dp"
-            android:paddingEnd="15dp"
-            android:background="@drawable/bg_card"
-            android:hint="⌕   Search by order ID or student"
-            android:singleLine="true"
-            android:inputType="text"
-            android:textSize="13sp"/>
-
-        <!-- Status filters -->
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="17dp"
-            android:scrollbars="none">
-
-            <LinearLayout
+            <Button
+                android:id="@+id/filterAllOrders"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/filterAllOrders"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:gravity="center"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:background="@drawable/bg_button_gradient"
-                    android:text="All"
-                    android:textColor="#FFFFFF"
-                    android:textStyle="bold"/>
-
-                <TextView
-                    android:id="@+id/filterPendingOrders"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="9dp"
-                    android:gravity="center"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:background="@drawable/bg_card"
-                    android:text="Pending"
-                    android:textColor="@color/text_primary"/>
-
-                <TextView
-                    android:id="@+id/filterPreparingOrders"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="9dp"
-                    android:gravity="center"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:background="@drawable/bg_card"
-                    android:text="Preparing"
-                    android:textColor="@color/text_primary"/>
-
-                <TextView
-                    android:id="@+id/filterReadyOrders"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="9dp"
-                    android:gravity="center"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:background="@drawable/bg_card"
-                    android:text="Ready"
-                    android:textColor="@color/text_primary"/>
-
-                <TextView
-                    android:id="@+id/filterCompletedOrders"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="9dp"
-                    android:gravity="center"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:background="@drawable/bg_card"
-                    android:text="Completed"
-                    android:textColor="@color/text_primary"/>
-
-            </LinearLayout>
-        </HorizontalScrollView>
-
-        <!-- Order card 1 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:padding="16dp"
-            android:orientation="vertical"
-            android:background="@drawable/bg_card">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="ECN-2026-00412"
-                    android:textColor="@color/text_primary"
-                    android:textStyle="bold"
-                    android:textSize="14sp"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:padding="7dp"
-                    android:text="Pending"
-                    android:textColor="#94651D"
-                    android:textSize="11sp"
-                    android:background="#FFF0D3"/>
-
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Student: Ali Hassan"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Chicken Biryani × 1\nMango Lassi × 2"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Pickup: 10:30 AM"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="13dp"
-                android:layout_marginBottom="13dp"
-                android:background="@color/border"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Payment verification"
-                android:textColor="@color/text_primary"
-                android:textStyle="bold"
-                android:textSize="14sp"/>
-
-            <TextView
-                android:id="@+id/btnViewReceipt"
-                android:layout_width="match_parent"
                 android:layout_height="42dp"
-                android:layout_marginTop="10dp"
-                android:gravity="center"
-                android:text="View uploaded receipt"
-                android:textColor="@color/primary"
+                android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="All Orders"
+                android:textAllCaps="false"
+                android:textSize="12sp"
                 android:textStyle="bold"
-                android:background="#EAF3EC"/>
+                android:backgroundTint="@color/primary"
+                android:textColor="@android:color/white" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Payment status: Pending verification"
-                android:textColor="@color/warning"
-                android:textSize="12sp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/btnRejectPayment"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="6dp"
-                    android:gravity="center"
-                    android:text="Reject"
-                    android:textColor="@color/error"
-                    android:textStyle="bold"
-                    android:background="#FAB9B4    "/>
-
-                <TextView
-                    android:id="@+id/btnVerifyPayment"
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="6dp"
-                    android:gravity="center"
-                    android:text="Verify payment"
-                    android:textColor="#FFFFFF"
-                    android:textStyle="bold"
-                    android:background="@drawable/bg_header_gradient"/>
-
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnOrderDetails"
-                android:layout_width="match_parent"
+            <Button
+                android:id="@+id/filterPendingOrders"
+                android:layout_width="wrap_content"
                 android:layout_height="42dp"
-                android:layout_marginTop="10dp"
-                android:gravity="center"
-                android:text="View order details"
-                android:textColor="@color/primary"
-                android:textStyle="bold"
-                android:background="@drawable/bg_card"/>
+                android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="Pending"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:backgroundTint="@color/surface"
+                android:textColor="@color/text_primary" />
+
+            <Button
+                android:id="@+id/filterPreparingOrders"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="Preparing"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:backgroundTint="@color/surface"
+                android:textColor="@color/text_primary" />
+
+            <Button
+                android:id="@+id/filterReadyOrders"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="Ready"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:backgroundTint="@color/surface"
+                android:textColor="@color/text_primary" />
+
+            <Button
+                android:id="@+id/filterCompletedOrders"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="Completed"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:backgroundTint="@color/surface"
+                android:textColor="@color/text_primary" />
 
         </LinearLayout>
+    </HorizontalScrollView>
 
-        <!-- Order card 2 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:padding="16dp"
-            android:orientation="vertical"
-            android:background="@drawable/bg_card">
+    <!-- Loading indicator -->
+    <ProgressBar
+        android:id="@+id/progressStaffOrders"
+        style="?android:attr/progressBarStyle"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="18dp"
+        android:visibility="gone" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+    <!-- Empty state -->
+    <TextView
+        android:id="@+id/tvStaffOrdersEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="24dp"
+        android:text="No orders found."
+        android:textColor="@color/secondary_text"
+        android:textSize="14sp"
+        android:visibility="gone" />
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="ECN-2026-00413"
-                    android:textColor="@color/text_primary"
-                    android:textStyle="bold"
-                    android:textSize="14sp"/>
+    <!-- Orders list -->
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:padding="7dp"
-                    android:text="Preparing"
-                    android:textColor="@color/primary"
-                    android:textSize="11sp"
-                    android:background="#E3F0E9"/>
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvStaffOrders"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="14dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="20dp"
+        android:clipToPadding="false" />
 
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Student: Ayesha Khan"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Veggie Wrap × 2\nWater × 1"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Pickup: 10:45 AM"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="13dp"
-                android:layout_marginBottom="13dp"
-                android:background="@color/border"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Payment status: Verified"
-                android:textColor="@color/success"
-                android:textSize="12sp"/>
-
-            <TextView
-                android:id="@+id/btnUpdateOrderStatus"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:text="Update order status"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:background="@drawable/bg_button_gradient"/>
-
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="20dp"/>
-
-    </LinearLayout>
-</ScrollView>
+</LinearLayout>
