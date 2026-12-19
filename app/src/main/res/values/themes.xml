@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Base.Theme.ECanteen" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/deep_green</item>
+        <item name="colorSecondary">@color/fresh_green</item>
+        <item name="android:windowBackground">@color/cream</item>
+        <item name="android:textColor">@color/dark_text</item>
+        <item name="android:textColorHint">@color/secondary_text</item>
+        <item name="editTextColor">@color/dark_text</item>
+        <item name="editTextStyle">@style/ECanteenEditText</item>
+        <item name="android:editTextStyle">@style/ECanteenEditText</item>
+    </style>
+
+    <style name="Theme.ECanteen" parent="Base.Theme.ECanteen" />
+
+    <style name="ECanteenEditText" parent="Widget.AppCompat.EditText">
+        <item name="android:textColor">@color/dark_text</item>
+        <item name="android:textColorHint">@color/secondary_text</item>
+    </style>
+
+</resources>

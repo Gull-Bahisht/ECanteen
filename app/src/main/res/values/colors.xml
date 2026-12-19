@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Primary Brand Colors -->
+    <color name="deep_green">#173F3A</color>
+    <color name="fresh_green">#286B5B</color>
+
+    <!-- Accent Colors -->
+    <color name="soft_coral">#F28C62</color>
+    <color name="coral_light">#F9B99B</color>
+    <color name="warm_yellow">#F5C978</color>
+
+    <!-- Background Colors -->
+    <color name="cream">#FFF8EF</color>
+    <color name="white">#FFFFFF</color>
+    <color name="surface">#FFFFFF</color>
+
+    <!-- Text Colors -->
+    <color name="dark_text">#1E282D</color>
+    <color name="secondary_text">#5C6663</color>
+
+    <!-- Border Colors -->
+    <color name="border">#EEE7DE</color>
+
+    <color name="primary_light">#E5F2EC</color>
+
+    <!-- Status Colors -->
+    <color name="success">#398568</color>
+    <color name="warning">#D99A36</color>
+    <color name="error">#D85C55</color>
+
+    <color name="accent">#F28C62</color>
+
+    <!-- Compatibility names used by the newer layouts -->
+    <color name="background">#FFF8EF</color>
+    <color name="text_primary">#1E282D</color>
+    <color name="text_secondary">#5C6663</color>
+    <color name="primary">#286B5B</color>
+
+</resources>
