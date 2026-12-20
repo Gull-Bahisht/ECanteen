@@ -12,19 +12,10 @@ public class Order {
     private String orderNumber;
     private String studentId;
     private String pickupSlotId;
-
     private BigDecimal totalAmount;
     private OrderStatus orderStatus;
     private PaymentStatus paymentStatus;
-
     private List<OrderItem> orderItems;
-
-    private String orderDate;
-    private String pickupStartTime;
-    private String pickupEndTime;
-
-    // Cash collection tracking
-    private boolean paid;
 
     public Order(String orderId, String orderNumber,
                  String studentId, String pickupSlotId) {
@@ -38,9 +29,6 @@ public class Order {
         this.totalAmount = BigDecimal.ZERO;
         this.orderStatus = OrderStatus.PendingPayment;
         this.paymentStatus = PaymentStatus.Pending;
-
-        // New orders are unpaid by default
-        this.paid = false;
     }
 
     public String getOrderId() {
@@ -53,18 +41,6 @@ public class Order {
 
     public String getStudentId() {
         return studentId;
-    }
-
-    public String getOrderDate() {
-        return orderDate;
-    }
-
-    public String getPickupStartTime() {
-        return pickupStartTime;
-    }
-
-    public String getPickupEndTime() {
-        return pickupEndTime;
     }
 
     public String getPickupSlotId() {
@@ -85,16 +61,6 @@ public class Order {
 
     public List<OrderItem> getOrderItems() {
         return Collections.unmodifiableList(orderItems);
-    }
-
-    // Check whether cash has been collected
-    public boolean isPaid() {
-        return paid;
-    }
-
-    // Update cash collection status
-    public void setPaid(boolean paid) {
-        this.paid = paid;
     }
 
     public void addOrderItem(OrderItem item) {
@@ -161,23 +127,5 @@ public class Order {
         }
 
         this.paymentStatus = paymentStatus;
-    }
-
-    public void setOrderDetails(
-            String orderDate,
-            String pickupStartTime,
-            String pickupEndTime) {
-
-        this.orderDate = orderDate;
-        this.pickupStartTime = pickupStartTime;
-        this.pickupEndTime = pickupEndTime;
-    }
-
-    public void setTotalAmount(BigDecimal totalAmount) {
-        if (totalAmount == null || totalAmount.signum() < 0) {
-            throw new IllegalArgumentException("Invalid order total");
-        }
-
-        this.totalAmount = totalAmount;
     }
 }

@@ -179,7 +179,7 @@ public class RegisterActivity extends Activity {
 
                     Toast.makeText(
                             RegisterActivity.this,
-                            "Your account has been created successfully. Please log in to continue.",
+                            "Registration successful! Please check your email for confirmation.",
                             Toast.LENGTH_LONG
                     ).show();
 
