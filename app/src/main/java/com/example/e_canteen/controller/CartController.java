@@ -1,4 +1,3 @@
-
 package com.example.e_canteen.controller;
 
 import android.os.Handler;
@@ -12,6 +11,7 @@ import com.example.e_canteen.repository.SupabaseCartRepository;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 public class CartController {
 
@@ -26,7 +26,7 @@ public class CartController {
         this(
                 studentId,
                 new SupabaseCartRepository(accessToken),
-                command -> new Handler(Looper.getMainLooper()).post(command)
+                mainThreadExecutor()
         );
     }
 
@@ -35,7 +35,7 @@ public class CartController {
         this(
                 studentId,
                 cartRepository,
-                command -> new Handler(Looper.getMainLooper()).post(command)
+                mainThreadExecutor()
         );
     }
 
@@ -45,8 +45,7 @@ public class CartController {
             CartRepository cartRepository,
             Executor observerExecutor
     ) {
-
-        if (studentId == null || studentId.isEmpty()) {
+        if (studentId == null || studentId.trim().isEmpty()) {
             throw new IllegalArgumentException("Student ID is required.");
         }
 
@@ -74,61 +73,84 @@ public class CartController {
     }
 
     public Cart loadCart() throws Exception {
-        return cartRepository.getCart(studentId);
+        try {
+            return cartRepository.getCart(studentId);
+        } catch (Exception e) {
+            notifyObservers(observer -> observer.onCartError(e.getMessage()));
+            throw e;
+        }
     }
 
     public Cart addItem(FoodItem foodItem, int quantity) throws Exception {
+        try {
+            if (foodItem == null) {
+                throw new IllegalArgumentException("Food item is required.");
+            }
+            requirePositiveQuantity(quantity);
 
-        cartRepository.addItem(studentId, foodItem, quantity);
-
-        return refreshCart();
+            cartRepository.addItem(studentId, foodItem, quantity);
+            return refreshCart();
+        } catch (Exception e) {
+            notifyObservers(observer -> observer.onCartError(e.getMessage()));
+            throw e;
+        }
     }
 
-    public Cart updateQuantity(String itemId, int quantity)
-            throws Exception {
+    public Cart updateQuantity(String itemId, int quantity) throws Exception {
+        try {
+            requireValidItemId(itemId);
+            requirePositiveQuantity(quantity);
 
+            cartRepository.updateQuantity(studentId, itemId, quantity);
+            return refreshCart();
+        } catch (Exception e) {
+            notifyObservers(observer -> observer.onCartError(e.getMessage()));
+            throw e;
+        }
+    }
+
+    public Cart removeItem(String itemId) throws Exception {
+        try {
+            requireValidItemId(itemId);
+
+            cartRepository.removeItem(studentId, itemId);
+            return refreshCart();
+        } catch (Exception e) {
+            notifyObservers(observer -> observer.onCartError(e.getMessage()));
+            throw e;
+        }
+    }
+
+    private Cart refreshCart() throws Exception {
+        Cart cart = cartRepository.getCart(studentId);
+        notifyObservers(observer -> observer.onCartUpdated(cart));
+        return cart;
+    }
+
+    private void requireValidItemId(String itemId) {
+        if (itemId == null || itemId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Item ID is required.");
+        }
+    }
+
+    private void requirePositiveQuantity(int quantity) {
         if (quantity <= 0) {
             throw new IllegalArgumentException(
                     "Quantity must be greater than zero."
             );
         }
-
-        cartRepository.updateQuantity(studentId, itemId, quantity);
-
-        return refreshCart();
     }
 
-    public Cart removeItem(String itemId) throws Exception {
-
-        cartRepository.removeItem(studentId, itemId);
-
-        return refreshCart();
-    }
-
-    private Cart refreshCart() throws Exception {
-
-        Cart cart = cartRepository.getCart(studentId);
-
-        notifyCartUpdated(cart);
-
-        return cart;
-    }
-
-    private void notifyCartUpdated(Cart cart) {
-
+    private void notifyObservers(Consumer<CartObserver> action) {
         observerExecutor.execute(() -> {
             for (CartObserver observer : observers) {
-                observer.onCartUpdated(cart);
+                action.accept(observer);
             }
         });
     }
 
-    private void notifyCartError(String message) {
-
-        observerExecutor.execute(() -> {
-            for (CartObserver observer : observers) {
-                observer.onCartError(message);
-            }
-        });
+    private static Executor mainThreadExecutor() {
+        Handler handler = new Handler(Looper.getMainLooper());
+        return handler::post;
     }
 }

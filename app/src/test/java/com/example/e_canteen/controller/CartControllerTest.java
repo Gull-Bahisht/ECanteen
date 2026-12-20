@@ -1,4 +1,3 @@
-
 package com.example.e_canteen.controller;
 
 import com.example.e_canteen.model.Cart;
@@ -17,27 +16,6 @@ public class CartControllerTest {
     private FakeCartRepository repository;
     private CartController controller;
 
-
-
-    // Constructor tests
-
-    @Test(expected = IllegalArgumentException.class)
-    public void constructor_nullStudentId_throwsException() {
-        new CartController(null, repository);
-    }
-
-    @Test(expected = IllegalArgumentException.class)
-    public void constructor_emptyStudentId_throwsException() {
-        new CartController("", repository);
-    }
-
-    @Test(expected = IllegalArgumentException.class)
-    public void constructor_nullRepository_throwsException() {
-        new CartController("student-1", (CartRepository) null);
-    }
-
-    // Observer tests
-
     @Before
     public void setUp() {
         repository = new FakeCartRepository();
@@ -48,9 +26,45 @@ public class CartControllerTest {
                 Runnable::run
         );
     }
+
+    // Constructor tests
+
+    @Test(expected = IllegalArgumentException.class)
+    public void constructor_nullStudentId_throwsException() {
+        new CartController(null, repository, Runnable::run);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void constructor_emptyStudentId_throwsException() {
+        new CartController("", repository, Runnable::run);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void constructor_whitespaceStudentId_throwsException() {
+        new CartController("   ", repository, Runnable::run);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void constructor_nullRepository_throwsException() {
+        new CartController("student-1", null, Runnable::run);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void constructor_nullExecutor_throwsException() {
+        new CartController("student-1", repository, null);
+    }
+
+    // Observer tests
+
+    @Test
+    public void addObserver_nullObserver_doesNotThrow() throws Exception {
+        controller.addObserver(null);
+        Cart result = controller.addItem(createFood(), 1);
+        assertNotNull(result);
+    }
+
     @Test
     public void addObserver_duplicateObserver_receivesOneNotification() throws Exception {
-
         TestObserver observer = new TestObserver();
 
         controller.addObserver(observer);
@@ -63,7 +77,6 @@ public class CartControllerTest {
 
     @Test
     public void removeObserver_registeredObserver_receivesNoNotification() throws Exception {
-
         TestObserver observer = new TestObserver();
 
         controller.addObserver(observer);
@@ -78,7 +91,6 @@ public class CartControllerTest {
 
     @Test
     public void loadCart_validStudent_returnsCart() throws Exception {
-
         Cart cart = controller.loadCart();
 
         assertNotNull(cart);
@@ -86,8 +98,23 @@ public class CartControllerTest {
     }
 
     @Test
-    public void addItem_validItem_callsRepositoryAndReturnsCart() throws Exception {
+    public void loadCart_repositoryThrows_notifiesErrorAndRethrows() {
+        TestObserver observer = new TestObserver();
+        controller.addObserver(observer);
+        repository.shouldThrow = true;
 
+        try {
+            controller.loadCart();
+            fail("Expected exception to be thrown");
+        } catch (Exception e) {
+            assertEquals("Cart DB error", e.getMessage());
+            assertEquals(1, observer.errorCount);
+            assertEquals("Cart DB error", observer.lastErrorMessage);
+        }
+    }
+
+    @Test
+    public void addItem_validItem_callsRepositoryAndReturnsCart() throws Exception {
         FoodItem food = createFood();
 
         Cart result = controller.addItem(food, 2);
@@ -99,14 +126,48 @@ public class CartControllerTest {
     }
 
     @Test
-    public void updateQuantity_validQuantity_callsRepository() throws Exception {
+    public void addItem_nullFoodItem_throwsAndNotifiesError() {
+        TestObserver observer = new TestObserver();
+        controller.addObserver(observer);
 
+        try {
+            controller.addItem(null, 1);
+            fail("Expected IllegalArgumentException");
+        } catch (Exception e) {
+            assertTrue(e instanceof IllegalArgumentException);
+            assertEquals("Food item is required.", e.getMessage());
+            assertEquals(1, observer.errorCount);
+        }
+    }
+
+    @Test
+    public void addItem_zeroQuantity_throwsAndNotifiesError() {
+        TestObserver observer = new TestObserver();
+        controller.addObserver(observer);
+
+        try {
+            controller.addItem(createFood(), 0);
+            fail("Expected IllegalArgumentException");
+        } catch (Exception e) {
+            assertTrue(e instanceof IllegalArgumentException);
+            assertEquals("Quantity must be greater than zero.", e.getMessage());
+            assertEquals(1, observer.errorCount);
+        }
+    }
+
+    @Test
+    public void updateQuantity_validQuantity_callsRepository() throws Exception {
         Cart result = controller.updateQuantity("food-1", 3);
 
         assertNotNull(result);
         assertEquals(1, repository.updateCount);
         assertEquals(3, repository.lastQuantity);
         assertEquals("food-1", repository.lastItemId);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void updateQuantity_blankItemId_throwsException() throws Exception {
+        controller.updateQuantity("   ", 2);
     }
 
     @Test(expected = IllegalArgumentException.class)
@@ -121,12 +182,26 @@ public class CartControllerTest {
 
     @Test
     public void removeItem_validItem_callsRepository() throws Exception {
-
         Cart result = controller.removeItem("food-1");
 
         assertNotNull(result);
         assertEquals(1, repository.removeCount);
         assertEquals("food-1", repository.lastItemId);
+    }
+
+    @Test
+    public void removeItem_nullItemId_throwsAndNotifiesError() {
+        TestObserver observer = new TestObserver();
+        controller.addObserver(observer);
+
+        try {
+            controller.removeItem(null);
+            fail("Expected IllegalArgumentException");
+        } catch (Exception e) {
+            assertTrue(e instanceof IllegalArgumentException);
+            assertEquals("Item ID is required.", e.getMessage());
+            assertEquals(1, observer.errorCount);
+        }
     }
 
     // Helper methods
@@ -148,6 +223,7 @@ public class CartControllerTest {
 
         int updateCount = 0;
         int errorCount = 0;
+        String lastErrorMessage;
 
         @Override
         public void onCartUpdated(Cart cart) {
@@ -157,6 +233,7 @@ public class CartControllerTest {
         @Override
         public void onCartError(String message) {
             errorCount++;
+            lastErrorMessage = message;
         }
     }
 
@@ -169,22 +246,32 @@ public class CartControllerTest {
         int lastQuantity;
         String lastItemId;
         String lastStudentId;
+        boolean shouldThrow = false;
 
         @Override
-        public Cart getCart(String studentId) {
+        public Cart getCart(String studentId) throws Exception {
+            if (shouldThrow) {
+                throw new Exception("Cart DB error");
+            }
             lastStudentId = studentId;
             return new Cart("cart-1", studentId);
         }
 
         @Override
-        public void addItem(String studentId, FoodItem foodItem, int quantity) {
+        public void addItem(String studentId, FoodItem foodItem, int quantity) throws Exception {
+            if (shouldThrow) {
+                throw new Exception("Cart DB error");
+            }
             addCount++;
             lastStudentId = studentId;
             lastQuantity = quantity;
         }
 
         @Override
-        public void updateQuantity(String studentId, String itemId, int quantity) {
+        public void updateQuantity(String studentId, String itemId, int quantity) throws Exception {
+            if (shouldThrow) {
+                throw new Exception("Cart DB error");
+            }
             updateCount++;
             lastStudentId = studentId;
             lastItemId = itemId;
@@ -192,7 +279,10 @@ public class CartControllerTest {
         }
 
         @Override
-        public void removeItem(String studentId, String itemId) {
+        public void removeItem(String studentId, String itemId) throws Exception {
+            if (shouldThrow) {
+                throw new Exception("Cart DB error");
+            }
             removeCount++;
             lastStudentId = studentId;
             lastItemId = itemId;
