@@ -17,20 +17,14 @@
             android:exported="false" />
 
         <activity
-            android:name=".OrderReceiptActivity"
-            android:exported="false" />
+            android:name=".PaymentReceiptActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".AddEditFoodItemActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".EditProfileActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".OrderConfirmationActivity"
-            android:exported="false" />
+            android:name=".ReceiptReviewActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".StudentMainActivity"

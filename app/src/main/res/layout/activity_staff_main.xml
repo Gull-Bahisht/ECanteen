@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/background">
+    android:background="@color/background"
+    android:id="@+id/mainRoot">
 
     <FrameLayout
         android:id="@+id/staffFragmentContainer"
@@ -22,7 +22,6 @@
         android:background="@color/surface"
         android:elevation="8dp">
 
-        <!-- Dashboard -->
         <TextView
             android:id="@+id/navDashboard"
             android:layout_width="0dp"
@@ -32,9 +31,8 @@
             android:text="⌂\nDashboard"
             android:textColor="@color/primary"
             android:textStyle="bold"
-            android:textSize="10sp"/>
+            android:textSize="12sp"/>
 
-        <!-- Orders -->
         <TextView
             android:id="@+id/navStaffOrders"
             android:layout_width="0dp"
@@ -43,9 +41,8 @@
             android:gravity="center"
             android:text="▤\nOrders"
             android:textColor="@color/text_secondary"
-            android:textSize="10sp"/>
+            android:textSize="12sp"/>
 
-        <!-- Menu -->
         <TextView
             android:id="@+id/navStaffMenu"
             android:layout_width="0dp"
@@ -54,29 +51,17 @@
             android:gravity="center"
             android:text="☷\nMenu"
             android:textColor="@color/text_secondary"
-            android:textSize="10sp"/>
+            android:textSize="12sp"/>
 
-        <!-- Pickup Slots -->
-        <TextView
-            android:id="@+id/navStaffPickupSlots"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="◷\nPickup Slots"
-            android:textColor="@color/text_secondary"
-            android:textSize="9sp"/>
-
-        <!-- Reports -->
-        <TextView
-            android:id="@+id/navStaffReports"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="▥\nReports"
-            android:textColor="@color/text_secondary"
-            android:textSize="10sp"/>
+<!--        <TextView-->
+<!--            android:id="@+id/navStaffProfile"-->
+<!--            android:layout_width="0dp"-->
+<!--            android:layout_height="match_parent"-->
+<!--            android:layout_weight="1"-->
+<!--            android:gravity="center"-->
+<!--            android:text="♙\nProfile"-->
+<!--            android:textColor="@color/text_secondary"-->
+<!--            android:textSize="12sp"/>-->
 
     </LinearLayout>
 

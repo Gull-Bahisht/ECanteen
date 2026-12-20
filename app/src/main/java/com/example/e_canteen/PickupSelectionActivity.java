@@ -1,462 +1,274 @@
-
 package com.example.e_canteen;
 
-import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.os.Bundle;
-import android.view.View;
-import android.widget.DatePicker;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import android.content.Intent;
-import java.time.format.DateTimeFormatter;
-
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 
 import com.example.e_canteen.controller.CartController;
 import com.example.e_canteen.model.Cart;
 import com.example.e_canteen.model.CartItem;
-import com.example.e_canteen.model.PickupSlot;
-import com.example.e_canteen.repository.SupabasePickupSlotRepository;
+import com.example.e_canteen.repository.OrderRepository;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * Checkout step: the student enters the time they want to collect the
+ * order, then the cart is turned into an order and the payment screen opens.
+ * There is no limit on how many orders can share a pickup time.
+ */
 public class PickupSelectionActivity extends AppCompatActivity {
 
-    private TextView tvPickupOrderItems;
-    private TextView tvPickupOrderTotal;
-    private TextView tvSelectedPickupDate;
-    private TextView btnContinueToPayment;
-    private TextView btnBackToCart;
+    private static final int DEFAULT_PREP_MINUTES = 15;
 
-    private RadioGroup rgPickupSlots;
+    private TextView tvItems;
+    private TextView tvTotal;
+    private TextView tvHint;
+    private TextView tvSelectedTime;
+    private Button btnContinue;
 
+    private final ExecutorService executor =
+            Executors.newSingleThreadExecutor();
+
+    private OrderRepository orderRepository;
     private CartController cartController;
-    private SupabasePickupSlotRepository slotRepository;
 
-    private ExecutorService executor;
+    private boolean cartHasItems = false;
+    private boolean placingOrder = false;
 
-    private String selectedDate;
-    private PickupSlot selectedPickupSlot;
+    /** Longest preparation time in the cart - the earliest sensible pickup. */
+    private int prepMinutes = DEFAULT_PREP_MINUTES;
 
-    private static final ZoneId PAKISTAN_ZONE =
-            ZoneId.of("Asia/Karachi");
+    private Date pickupTime = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_pickup_selection);
 
-        initializeViews();
+        SharedPreferences prefs = getSharedPreferences(
+                "ECanteenSession", Context.MODE_PRIVATE);
 
-        executor = Executors.newSingleThreadExecutor();
+        String studentId = prefs.getString("USER_ID", null);
+        String token = prefs.getString("ACCESS_TOKEN", null);
 
-        SharedPreferences preferences = getSharedPreferences(
-                "ECanteenSession",
-                Context.MODE_PRIVATE
-        );
-
-        String studentId = preferences.getString("USER_ID", null);
-        String accessToken = preferences.getString("ACCESS_TOKEN", null);
-
-        if (studentId == null || accessToken == null) {
-
-            Toast.makeText(
-                    this,
-                    "Please log in again.",
-                    Toast.LENGTH_LONG
-            ).show();
-
+        if (studentId == null || token == null) {
+            Toast.makeText(this, "Please log in again.",
+                    Toast.LENGTH_LONG).show();
             finish();
             return;
         }
 
-        cartController = new CartController(studentId, accessToken);
-        slotRepository = new SupabasePickupSlotRepository(accessToken);
+        orderRepository = new OrderRepository(token);
+        cartController = new CartController(studentId, token);
 
-        selectedDate = LocalDate.now(PAKISTAN_ZONE).toString();
+        tvItems = findViewById(R.id.tvPickupOrderItems);
+        tvTotal = findViewById(R.id.tvPickupOrderTotal);
+        tvHint = findViewById(R.id.tvPickupHint);
+        tvSelectedTime = findViewById(R.id.tvSelectedPickupTime);
+        btnContinue = findViewById(R.id.btnContinueToPayment);
 
-        setupBackButton();
-        setupDatePicker();
-        setupContinueButton();
+        findViewById(R.id.btnBackToCart).setOnClickListener(v -> finish());
 
-        displaySelectedDate();
+        tvSelectedTime.setOnClickListener(v -> showTimePicker());
+        btnContinue.setOnClickListener(v -> placeOrder());
 
-        loadCartAndSlots();
+        updateContinueState();
+        loadCart();
     }
 
-    private void initializeViews() {
+    // ------------------------------------------------------------------
+    // Cart summary
+    // ------------------------------------------------------------------
 
-        tvPickupOrderItems = findViewById(R.id.tvPickupOrderItems);
-        tvPickupOrderTotal = findViewById(R.id.tvPickupOrderTotal);
-        tvSelectedPickupDate = findViewById(R.id.tvSelectedPickupDate);
-
-        rgPickupSlots = findViewById(R.id.rgPickupSlots);
-
-        btnContinueToPayment = findViewById(R.id.btnContinueToPayment);
-        btnBackToCart = findViewById(R.id.btnBackToCart);
-    }
-
-    private void setupBackButton() {
-
-        btnBackToCart.setOnClickListener(v -> finish());
-    }
-
-    private void setupDatePicker() {
-
-        tvSelectedPickupDate.setOnClickListener(v -> {
-
-            LocalDate date = LocalDate.parse(selectedDate);
-
-            DatePickerDialog dialog = new DatePickerDialog(
-                    this,
-                    (DatePicker view, int year, int month, int day) -> {
-
-                        selectedDate = String.format(
-                                Locale.US,
-                                "%04d-%02d-%02d",
-                                year,
-                                month + 1,
-                                day
-                        );
-
-                        selectedPickupSlot = null;
-
-                        displaySelectedDate();
-                        loadSlots();
-                    },
-                    date.getYear(),
-                    date.getMonthValue() - 1,
-                    date.getDayOfMonth()
-            );
-
-            dialog.getDatePicker().setMinDate(
-                    System.currentTimeMillis()
-            );
-
-            dialog.show();
-        });
-    }
-
-    private void displaySelectedDate() {
-
-        LocalDate date = LocalDate.parse(selectedDate);
-
-        String formattedDate = date.format(
-                DateTimeFormatter.ofPattern(
-                        "EEEE, dd MMMM yyyy",
-                        Locale.getDefault()
-                )
-        );
-
-        tvSelectedPickupDate.setText(formattedDate);
-    }
-
-    private void loadCartAndSlots() {
+    private void loadCart() {
 
         executor.execute(() -> {
 
             try {
-
                 Cart cart = cartController.loadCart();
-
-                List<PickupSlot> slots =
-                        slotRepository.getAvailableSlots(selectedDate);
-
-                runOnUiThread(() -> {
-
-                    if (isFinishing() || isDestroyed()) {
-                        return;
-                    }
-
-                    if (cart == null || cart.getItems().isEmpty()) {
-
-                        Toast.makeText(
-                                this,
-                                "Your cart is empty.",
-                                Toast.LENGTH_SHORT
-                        ).show();
-
-                        finish();
-                        return;
-                    }
-
-                    displayCartSummary(cart);
-                    displayPickupSlots(slots);
-
-                });
+                runOnUiThread(() -> showCart(cart));
 
             } catch (Exception e) {
 
-                android.util.Log.e(
-                        "PICKUP_ERROR",
-                        "Could not load checkout information",
-                        e
-                );
+                android.util.Log.e("PICKUP_ERROR",
+                        "Failed to load cart", e);
 
-                runOnUiThread(() -> {
-
-                    Toast.makeText(
-                            this,
-                            "Could not load checkout information.",
-                            Toast.LENGTH_LONG
-                    ).show();
-
-                });
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Could not load your cart.",
+                        Toast.LENGTH_LONG).show());
             }
         });
     }
 
-    private void displayCartSummary(Cart cart) {
+    private void showCart(Cart cart) {
 
-        StringBuilder itemsText = new StringBuilder();
+        StringBuilder sb = new StringBuilder();
+        int prep = DEFAULT_PREP_MINUTES;
 
         for (CartItem item : cart.getItems()) {
+            if (sb.length() > 0) {
+                sb.append("\n");
+            }
+            sb.append(item.getFoodItem().getItemName())
+                    .append("  \u00D7  ")
+                    .append(item.getQuantity());
 
-            String itemName = item.getFoodItem().getItemName();
-
-            itemsText.append(itemName)
-                    .append(" × ")
-                    .append(item.getQuantity())
-                    .append("\n");
+            prep = Math.max(prep, item.getFoodItem().getPreparationTime());
         }
 
-        tvPickupOrderItems.setText(itemsText.toString());
+        cartHasItems = !cart.getItems().isEmpty();
+        prepMinutes = prep;
 
-        BigDecimal total = cart.calculateTotal();
+        tvItems.setText(cartHasItems ? sb.toString() : "Your cart is empty.");
+        tvTotal.setText("Rs. " + cart.calculateTotal().toPlainString());
+        tvHint.setText("Choose the time you want to collect your order today. "
+                + "Your order needs about " + prepMinutes + " minutes to prepare.");
 
-        tvPickupOrderTotal.setText(
-                "Rs. " + total.toPlainString()
-        );
+        updateContinueState();
     }
 
-    private void loadSlots() {
+    // ------------------------------------------------------------------
+    // Time selection
+    // ------------------------------------------------------------------
 
-        rgPickupSlots.removeAllViews();
+    private Date earliestPickup() {
+        Calendar c = Calendar.getInstance();
+        c.add(Calendar.MINUTE, prepMinutes);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTime();
+    }
 
-        selectedPickupSlot = null;
+    private void showTimePicker() {
+
+        Calendar start = Calendar.getInstance();
+        start.setTime(pickupTime != null ? pickupTime : earliestPickup());
+
+        new TimePickerDialog(
+                this,
+                (view, hour, minute) -> onTimeChosen(hour, minute),
+                start.get(Calendar.HOUR_OF_DAY),
+                start.get(Calendar.MINUTE),
+                false
+        ).show();
+    }
+
+    private void onTimeChosen(int hour, int minute) {
+
+        Calendar chosen = Calendar.getInstance();
+        chosen.set(Calendar.HOUR_OF_DAY, hour);
+        chosen.set(Calendar.MINUTE, minute);
+        chosen.set(Calendar.SECOND, 0);
+        chosen.set(Calendar.MILLISECOND, 0);
+
+        if (chosen.getTime().before(earliestPickup())) {
+
+            SimpleDateFormat f = new SimpleDateFormat(
+                    "h:mm a", Locale.getDefault());
+
+            Toast.makeText(this,
+                    "Please choose " + f.format(earliestPickup())
+                            + " or later - your order needs about "
+                            + prepMinutes + " minutes to prepare.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        pickupTime = chosen.getTime();
+
+        SimpleDateFormat f = new SimpleDateFormat(
+                "h:mm a", Locale.getDefault());
+
+        tvSelectedTime.setText("🕒     Today, " + f.format(pickupTime)
+                + "       ›");
+
+        updateContinueState();
+    }
+
+    // ------------------------------------------------------------------
+    // Placing the order
+    // ------------------------------------------------------------------
+
+    private void placeOrder() {
+
+        if (pickupTime == null) {
+            Toast.makeText(this, "Please select a pickup time.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (placingOrder) {
+            return;
+        }
+
+        // The time may have passed while the screen was open.
+        if (pickupTime.before(earliestPickup())) {
+            pickupTime = null;
+            tvSelectedTime.setText("🕒     Tap to select a time       ›");
+            updateContinueState();
+            Toast.makeText(this,
+                    "That time is too soon. Please choose a later time.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        placingOrder = true;
+        updateContinueState();
+
+        Date time = pickupTime;
 
         executor.execute(() -> {
 
             try {
-
-                String requestedDate = selectedDate;
-
-                List<PickupSlot> slots =
-                        slotRepository.getAvailableSlots(requestedDate);
+                String orderId = orderRepository.placeOrderFromCart(time);
 
                 runOnUiThread(() -> {
-
-                    if (isFinishing() || isDestroyed()
-                            || !requestedDate.equals(selectedDate)) {
-                        return;
-                    }
-
-                    displayPickupSlots(slots);
+                    Intent intent = new Intent(this,
+                            PaymentReceiptActivity.class);
+                    intent.putExtra(
+                            PaymentReceiptActivity.EXTRA_ORDER_ID, orderId);
+                    startActivity(intent);
+                    finish();
                 });
 
             } catch (Exception e) {
 
-                android.util.Log.e(
-                        "PICKUP_ERROR",
-                        "Could not load pickup slots",
-                        e
-                );
+                android.util.Log.e("PICKUP_ERROR",
+                        "Failed to place order", e);
+
+                String message = OrderRepository.friendlyError(e);
 
                 runOnUiThread(() -> {
-
-                    if (!isFinishing() && !isDestroyed()) {
-
-                        Toast.makeText(
-                                this,
-                                "Could not load pickup slots.",
-                                Toast.LENGTH_LONG
-                        ).show();
-                    }
+                    placingOrder = false;
+                    updateContinueState();
+                    Toast.makeText(this, message,
+                            Toast.LENGTH_LONG).show();
                 });
             }
         });
     }
 
-    private void displayPickupSlots(List<PickupSlot> slots) {
-
-        rgPickupSlots.removeAllViews();
-
-        selectedPickupSlot = null;
-
-        int availableCount = 0;
-
-        for (PickupSlot slot : slots) {
-
-            OffsetDateTime slotStart =
-                    OffsetDateTime.parse(slot.getStartTime());
-
-            // Do not show pickup times that have already passed.
-            if (!slotStart.isAfter(
-                    OffsetDateTime.now(PAKISTAN_ZONE))) {
-                continue;
-            }
-
-            availableCount++;
-
-            String startTime = formatTime(slot.getStartTime());
-            String endTime = formatTime(slot.getEndTime());
-
-            int remaining = slot.getCapacity() - slot.getBookedCount();
-
-            RadioButton radioButton = new RadioButton(this);
-
-            radioButton.setId(View.generateViewId());
-
-            radioButton.setText(
-                    startTime + " - " + endTime
-                            + "  (" + remaining + " spots left)"
-            );
-
-            radioButton.setTextSize(16);
-            radioButton.setPadding(
-                    dp(8),
-                    dp(12),
-                    dp(8),
-                    dp(12)
-            );
-
-            radioButton.setButtonTintList(
-                    ColorStateList.valueOf(
-                            ContextCompat.getColor(
-                                    this,
-                                    R.color.primary
-                            )
-                    )
-            );
-
-            radioButton.setTag(slot);
-
-            RadioGroup.LayoutParams params =
-                    new RadioGroup.LayoutParams(
-                            RadioGroup.LayoutParams.MATCH_PARENT,
-                            RadioGroup.LayoutParams.WRAP_CONTENT
-                    );
-
-            params.bottomMargin = dp(6);
-
-            rgPickupSlots.addView(radioButton, params);
-        }
-
-        rgPickupSlots.setOnCheckedChangeListener(
-                (group, checkedId) -> {
-
-                    View selectedView =
-                            group.findViewById(checkedId);
-
-                    if (selectedView != null) {
-
-                        selectedPickupSlot =
-                                (PickupSlot) selectedView.getTag();
-                    }
-                }
-        );
-
-        if (availableCount == 0) {
-
-            TextView emptyMessage = new TextView(this);
-
-            emptyMessage.setText(
-                    "No available pickup slots for this date."
-            );
-
-            emptyMessage.setTextSize(15);
-
-            emptyMessage.setPadding(
-                    dp(8),
-                    dp(12),
-                    dp(8),
-                    dp(12)
-            );
-
-            rgPickupSlots.addView(emptyMessage);
-        }
-    }
-
-    private String formatTime(String timestamp) {
-
-        OffsetDateTime dateTime =
-                OffsetDateTime.parse(timestamp);
-
-        return dateTime
-                .atZoneSameInstant(PAKISTAN_ZONE)
-                .format(
-                        DateTimeFormatter.ofPattern(
-                                "h:mm a",
-                                Locale.getDefault()
-                        )
-                );
-    }
-
-    private void setupContinueButton() {
-
-        btnContinueToPayment.setOnClickListener(v -> {
-
-            if (selectedPickupSlot == null) {
-
-                Toast.makeText(
-                        this,
-                        "Please select a pickup slot.",
-                        Toast.LENGTH_SHORT
-                ).show();
-
-                return;
-            }
-
-            Intent intent = new Intent(
-                    PickupSelectionActivity.this,
-                    OrderConfirmationActivity.class
-            );
-
-            intent.putExtra("PICKUP_SLOT_ID",
-                    selectedPickupSlot.getSlotId());
-
-            intent.putExtra("PICKUP_DATE", selectedDate);
-
-            intent.putExtra("PICKUP_START_TIME",
-                    selectedPickupSlot.getStartTime());
-
-            intent.putExtra("PICKUP_END_TIME",
-                    selectedPickupSlot.getEndTime());
-
-            startActivity(intent);
-        });
-    }
-
-    private int dp(int value) {
-
-        return (int) (
-                value * getResources()
-                        .getDisplayMetrics().density
-        );
+    private void updateContinueState() {
+        boolean enabled = cartHasItems && pickupTime != null && !placingOrder;
+        btnContinue.setEnabled(enabled);
+        btnContinue.setAlpha(enabled ? 1.0f : 0.5f);
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-
-        if (executor != null) {
-            executor.shutdownNow();
-        }
+        executor.shutdownNow();
     }
 }

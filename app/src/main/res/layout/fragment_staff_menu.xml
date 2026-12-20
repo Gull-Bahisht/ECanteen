@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/cream"
-    android:fillViewport="true"
-    android:scrollbars="none">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -49,6 +47,8 @@
                 android:layout_marginTop="6dp"/>
 
         </LinearLayout>
+
+
 
         <!-- Add item button -->
         <Button
@@ -165,7 +165,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Menu Items (0)"
+                android:text="Menu Items (3)"
                 android:textColor="@color/dark_text"
                 android:textSize="19sp"
                 android:textStyle="bold"/>
@@ -179,7 +179,6 @@
 
         </LinearLayout>
 
-        <!-- Manage Categories -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -194,7 +193,7 @@
                 android:text="Manage Categories"
                 android:textColor="@color/dark_text"
                 android:textSize="15sp"
-                android:textStyle="bold"/>
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -214,7 +213,7 @@
                     android:paddingHorizontal="10dp"
                     android:textColor="@color/dark_text"
                     android:textColorHint="@color/secondary_text"
-                    android:textSize="13sp"/>
+                    android:textSize="13sp" />
 
                 <Button
                     android:id="@+id/btnAddCategory"
@@ -225,8 +224,7 @@
                     android:backgroundTint="@null"
                     android:text="Add"
                     android:textAllCaps="false"
-                    android:textColor="@color/white"/>
-
+                    android:textColor="@color/white" />
             </LinearLayout>
 
             <TextView
@@ -234,44 +232,273 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Loading categories..."
+                android:text="Meals     •     Snacks     •     Drinks"
                 android:textColor="@color/fresh_green"
-                android:textSize="13sp"/>
+                android:textSize="13sp" />
 
         </LinearLayout>
 
-        <!-- Loading indicator -->
-        <ProgressBar
-            android:id="@+id/progressStaffMenu"
-            android:layout_width="wrap_content"
+        <!-- Chicken Biryani card -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginTop="25dp"
-            android:visibility="gone"/>
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_card"
+            android:padding="13dp"
+            android:layout_marginBottom="13dp">
 
-        <!-- Empty state -->
+            <TextView
+                android:layout_width="76dp"
+                android:layout_height="82dp"
+                android:background="#FFF0DB"
+                android:gravity="center"
+                android:text="🍛"
+                android:textSize="39sp"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingStart="13dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Chicken Biryani"
+                    android:textColor="@color/dark_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Meals"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="12sp"
+                    android:layout_marginTop="3dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Rs. 180"
+                    android:textColor="@color/fresh_green"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="5dp"/>
+
+                <TextView
+                    android:id="@+id/tvBiryaniAvailability"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="● Available"
+                    android:textColor="@color/success"
+                    android:textSize="11sp"
+                    android:layout_marginTop="4dp"/>
+
+                <TextView
+                    android:id="@+id/btnEditBiryani"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Edit item  ✎"
+                    android:textColor="@color/fresh_green"
+                    android:textStyle="bold"
+                    android:textSize="12sp"
+                    android:paddingTop="7dp"/>
+
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnDeleteBiryani"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@android:drawable/ic_menu_delete"
+                android:background="@android:color/transparent"
+                android:contentDescription="Delete Chicken Biryani"
+                app:tint="@color/error"/>
+
+        </LinearLayout>
+
+        <!-- Veggie Wrap card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_card"
+            android:padding="13dp"
+            android:layout_marginBottom="13dp">
+
+            <TextView
+                android:layout_width="76dp"
+                android:layout_height="82dp"
+                android:background="#FFF0DB"
+                android:gravity="center"
+                android:text="🌯"
+                android:textSize="39sp"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingStart="13dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Veggie Wrap"
+                    android:textColor="@color/dark_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Snacks"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="12sp"
+                    android:layout_marginTop="3dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Rs. 120"
+                    android:textColor="@color/fresh_green"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="5dp"/>
+
+                <TextView
+                    android:id="@+id/tvWrapAvailability"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="● Available"
+                    android:textColor="@color/success"
+                    android:textSize="11sp"
+                    android:layout_marginTop="4dp"/>
+
+                <TextView
+                    android:id="@+id/btnEditWrap"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Edit item  ✎"
+                    android:textColor="@color/fresh_green"
+                    android:textStyle="bold"
+                    android:textSize="12sp"
+                    android:paddingTop="7dp"/>
+
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnDeleteWrap"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@android:drawable/ic_menu_delete"
+                android:background="@android:color/transparent"
+                android:contentDescription="Delete Veggie Wrap"
+                app:tint="@color/error"/>
+
+        </LinearLayout>
+
+        <!-- Mango Lassi card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_card"
+            android:padding="13dp"
+            android:layout_marginBottom="13dp">
+
+            <TextView
+                android:layout_width="76dp"
+                android:layout_height="82dp"
+                android:background="#FFF0DB"
+                android:gravity="center"
+                android:text="🥤"
+                android:textSize="39sp"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingStart="13dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Mango Lassi"
+                    android:textColor="@color/dark_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Drinks"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="12sp"
+                    android:layout_marginTop="3dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Rs. 110"
+                    android:textColor="@color/fresh_green"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="5dp"/>
+
+                <TextView
+                    android:id="@+id/tvLassiAvailability"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="● Unavailable"
+                    android:textColor="@color/error"
+                    android:textSize="11sp"
+                    android:layout_marginTop="4dp"/>
+
+                <TextView
+                    android:id="@+id/btnEditLassi"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Edit item  ✎"
+                    android:textColor="@color/fresh_green"
+                    android:textStyle="bold"
+                    android:textSize="12sp"
+                    android:paddingTop="7dp"/>
+
+            </LinearLayout>
+
+
+
+            <ImageButton
+                android:id="@+id/btnDeleteLassi"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@android:drawable/ic_menu_delete"
+                android:background="@android:color/transparent"
+                android:contentDescription="Delete Mango Lassi"
+                app:tint="@color/error"/>
+
+        </LinearLayout>
+
+        <!-- Footer note -->
         <TextView
-            android:id="@+id/tvStaffMenuEmpty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
             android:gravity="center"
-            android:padding="25dp"
-            android:text="No food items found."
+            android:padding="15dp"
+            android:text="Menu updates will be reflected in the student application."
             android:textColor="@color/secondary_text"
-            android:textSize="14sp"
-            android:visibility="gone"/>
-
-        <!-- Dynamic food items -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvStaffFoodItems"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:nestedScrollingEnabled="false"
-            android:overScrollMode="never"/>
-
-
+            android:textSize="12sp"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="15dp"/>
 
     </LinearLayout>
 
-</androidx.core.widget.NestedScrollView>
+</ScrollView>

@@ -279,17 +279,9 @@ public class SupabaseClient {
             String accessToken
     ) throws Exception {
 
-        String baseUrl = SupabaseConfig.PROJECT_URL;
-
-        if (baseUrl.endsWith("/")) {
-            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
-        }
-
-        String path = endpoint.startsWith("/")
-                ? endpoint
-                : "/" + endpoint;
-
-        URL url = new URL(baseUrl + path);
+        URL url = new URL(
+                SupabaseConfig.PROJECT_URL + endpoint
+        );
 
         HttpURLConnection connection =
                 (HttpURLConnection) url.openConnection();

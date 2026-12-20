@@ -2,6 +2,7 @@
 package com.example.e_canteen;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -11,7 +12,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import android.content.Intent;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -303,7 +303,8 @@ public class CartFragment extends Fragment {
 
         btnProceedCheckout.setOnClickListener(v -> {
 
-            if (currentCart == null || currentCart.getItems().isEmpty()) {
+            if (currentCart == null
+                    || currentCart.getItems().isEmpty()) {
 
                 Toast.makeText(
                         requireContext(),
@@ -314,13 +315,18 @@ public class CartFragment extends Fragment {
                 return;
             }
 
-            Intent intent = new Intent(
-                    requireContext(),
-                    PickupSelectionActivity.class
-            );
-
-            startActivity(intent);
+            openCheckout();
         });
+    }
+
+    // Checkout: the student picks a pickup slot first; the order is placed
+    // there once a slot is chosen.
+    private void openCheckout() {
+
+        startActivity(new Intent(
+                requireContext(),
+                PickupSelectionActivity.class
+        ));
     }
 
     private void showError(String message) {
