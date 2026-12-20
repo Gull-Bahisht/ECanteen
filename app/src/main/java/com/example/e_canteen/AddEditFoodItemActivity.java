@@ -1,9 +1,9 @@
-
 package com.example.e_canteen;
-import android.util.Log;
+
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -13,18 +13,17 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import android.util.Base64;
-import android.util.Log;
-
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.bumptech.glide.Glide;
 import com.example.e_canteen.model.FoodCategory;
 import com.example.e_canteen.repository.SupabaseMenuRepository;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -40,6 +39,8 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class AddEditFoodItemActivity extends AppCompatActivity {
+
+    private static final String TAG = "AddEditFoodItem";
 
     private EditText etFoodName, etFoodDescription;
     private EditText etFoodPrice, etFoodPreparationTime;
@@ -117,19 +118,15 @@ public class AddEditFoodItemActivity extends AppCompatActivity {
         etFoodName = findViewById(R.id.etFoodName);
         etFoodDescription = findViewById(R.id.etFoodDescription);
         etFoodPrice = findViewById(R.id.etFoodPrice);
-        etFoodPreparationTime = findViewById(
-                R.id.etFoodPreparationTime);
+        etFoodPreparationTime = findViewById(R.id.etFoodPreparationTime);
 
         spFoodCategory = findViewById(R.id.spFoodCategory);
-        switchFoodAvailability = findViewById(
-                R.id.switchFoodAvailability);
+        switchFoodAvailability = findViewById(R.id.switchFoodAvailability);
 
         ivFoodPreview = findViewById(R.id.ivFoodPreview);
         tvFoodFormTitle = findViewById(R.id.tvFoodFormTitle);
 
-        btnChooseFoodImage = findViewById(
-                R.id.btnChooseFoodImage);
-
+        btnChooseFoodImage = findViewById(R.id.btnChooseFoodImage);
         btnSaveFoodItem = findViewById(R.id.btnSaveFoodItem);
     }
 
@@ -137,26 +134,20 @@ public class AddEditFoodItemActivity extends AppCompatActivity {
         Intent intent = getIntent();
 
         etFoodName.setText(intent.getStringExtra("item_name"));
-        etFoodDescription.setText(
-                intent.getStringExtra("description"));
-
+        etFoodDescription.setText(intent.getStringExtra("description"));
         etFoodPrice.setText(intent.getStringExtra("price"));
-
-        etFoodPreparationTime.setText(
-                intent.getStringExtra("preparation_time"));
-
+        etFoodPreparationTime.setText(intent.getStringExtra("preparation_time"));
         switchFoodAvailability.setChecked(
                 intent.getBooleanExtra("is_available", true));
 
         existingImageUrl = intent.getStringExtra("image_url");
 
         if (existingImageUrl != null && !existingImageUrl.isEmpty()) {
-            com.bumptech.glide.Glide.with(this)
+            Glide.with(this)
                     .load(existingImageUrl)
                     .placeholder(R.drawable.ic_launcher_background)
                     .into(ivFoodPreview);
         }
-
     }
 
     private void loadCategories() {
@@ -167,36 +158,29 @@ public class AddEditFoodItemActivity extends AppCompatActivity {
                 SupabaseMenuRepository repository =
                         new SupabaseMenuRepository(accessToken);
 
-                List<FoodCategory> result =
-                        repository.getCategories();
+                List<FoodCategory> result = repository.getCategories();
 
                 runOnUiThread(() -> {
                     categories.clear();
                     categories.addAll(result);
 
                     List<String> categoryNames = new ArrayList<>();
-
                     for (FoodCategory category : categories) {
-                        categoryNames.add(
-                                category.getCategoryName());
+                        categoryNames.add(category.getCategoryName());
                     }
 
-                    ArrayAdapter<String> adapter =
-                            new ArrayAdapter<>(
-                                    this,
-                                    android.R.layout.simple_spinner_item,
-                                    categoryNames
-                            );
-
+                    ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                            this,
+                            android.R.layout.simple_spinner_item,
+                            categoryNames
+                    );
                     adapter.setDropDownViewResource(
                             android.R.layout.simple_spinner_dropdown_item);
-
                     spFoodCategory.setAdapter(adapter);
 
                     if (itemId != null) {
                         String selectedCategoryId =
                                 getIntent().getStringExtra("category_id");
-
                         for (int i = 0; i < categories.size(); i++) {
                             if (categories.get(i).getCategoryId()
                                     .equals(selectedCategoryId)) {
@@ -227,16 +211,13 @@ public class AddEditFoodItemActivity extends AppCompatActivity {
     }
 
     private void saveFoodItem() {
-
         String name = etFoodName.getText().toString().trim();
-        String description =
-                etFoodDescription.getText().toString().trim();
+        String description = etFoodDescription.getText().toString().trim();
         String priceText = etFoodPrice.getText().toString().trim();
         String preparationText =
                 etFoodPreparationTime.getText().toString().trim();
 
-        if (name.isEmpty() || priceText.isEmpty()
-                || preparationText.isEmpty()) {
+        if (name.isEmpty() || priceText.isEmpty() || preparationText.isEmpty()) {
             Toast.makeText(this,
                     "Please fill in all required fields.",
                     Toast.LENGTH_SHORT).show();
@@ -255,20 +236,17 @@ public class AddEditFoodItemActivity extends AppCompatActivity {
 
         try {
             price = new BigDecimal(priceText);
-
             if (price.compareTo(BigDecimal.ZERO) <= 0) {
                 etFoodPrice.setError("Enter a price greater than zero.");
                 return;
             }
 
             preparationTime = Integer.parseInt(preparationText);
-
             if (preparationTime <= 0) {
                 etFoodPreparationTime.setError(
                         "Enter a valid preparation time.");
                 return;
             }
-
         } catch (NumberFormatException e) {
             Toast.makeText(this,
                     "Enter a valid price and preparation time.",
@@ -282,31 +260,23 @@ public class AddEditFoodItemActivity extends AppCompatActivity {
         btnSaveFoodItem.setEnabled(false);
         btnChooseFoodImage.setEnabled(false);
 
-        Toast.makeText(this,
-                "Saving food item...",
-                Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Saving food item...", Toast.LENGTH_SHORT).show();
 
         boolean isAvailable = switchFoodAvailability.isChecked();
 
         executor.execute(() -> {
             try {
-                String imageUrl = existingImageUrl;
-
-                if (selectedImageUri != null) {
-                    imageUrl = uploadFoodImage(selectedImageUri);
-                }
+                String imageUrl = selectedImageUri != null
+                        ? uploadFoodImage(selectedImageUri)
+                        : existingImageUrl;
 
                 JSONObject foodItem = new JSONObject();
-
-                foodItem.put("category_id",
-                        selectedCategory.getCategoryId());
+                foodItem.put("category_id", selectedCategory.getCategoryId());
                 foodItem.put("item_name", name);
                 foodItem.put("description", description);
                 foodItem.put("price", price);
                 foodItem.put("preparation_time", preparationTime);
                 foodItem.put("image_url", imageUrl);
-
-
                 foodItem.put("is_available", isAvailable);
 
                 SupabaseMenuRepository repository =
@@ -330,8 +300,7 @@ public class AddEditFoodItemActivity extends AppCompatActivity {
                 });
 
             } catch (Exception e) {
-
-                Log.e("SaveFoodItem", "Food item save failed", e);
+                Log.e(TAG, "Food item save failed", e);
 
                 runOnUiThread(() -> {
                     btnSaveFoodItem.setEnabled(true);
@@ -346,19 +315,54 @@ public class AddEditFoodItemActivity extends AppCompatActivity {
     }
 
     private String uploadFoodImage(Uri imageUri) throws Exception {
+        byte[] imageBytes = readBytes(imageUri);
 
-        byte[] imageBytes;
+        String mimeType = getContentResolver().getType(imageUri);
+        if (mimeType == null || !mimeType.startsWith("image/")) {
+            mimeType = "image/jpeg";
+        }
 
-        try (InputStream inputStream =
-                     getContentResolver().openInputStream(imageUri)) {
+        String filePath = UUID.randomUUID() + resolveImageExtension(mimeType);
+        String projectUrl = SupabaseConfig.PROJECT_URL;
+        String uploadUrl = projectUrl + "/storage/v1/object/food-images/" + filePath;
 
+        // OkHttp 4 non-deprecated overload: (byte[], MediaType)
+        RequestBody requestBody = RequestBody.create(
+                imageBytes,
+                MediaType.parse(mimeType)
+        );
+
+        Request request = new Request.Builder()
+                .url(uploadUrl)
+                .post(requestBody)
+                .header("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                .header("Authorization", "Bearer " + accessToken)
+                .header("Cache-Control", "3600")
+                .build();
+
+        try (Response response = httpClient.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                String errorBody = response.body() != null
+                        ? response.body().string()
+                        : "No error details returned";
+
+                Log.e(TAG, "Image upload failed: HTTP " + response.code());
+                throw new Exception(
+                        "Image upload failed (" + response.code() + "): " + errorBody
+                );
+            }
+        }
+
+        return projectUrl + "/storage/v1/object/public/food-images/" + filePath;
+    }
+
+    private byte[] readBytes(Uri uri) throws Exception {
+        try (InputStream inputStream = getContentResolver().openInputStream(uri)) {
             if (inputStream == null) {
                 throw new Exception("Could not read selected image.");
             }
 
-            java.io.ByteArrayOutputStream outputStream =
-                    new java.io.ByteArrayOutputStream();
-
+            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
             int bytesRead;
 
@@ -366,120 +370,18 @@ public class AddEditFoodItemActivity extends AppCompatActivity {
                 outputStream.write(buffer, 0, bytesRead);
             }
 
-            imageBytes = outputStream.toByteArray();
+            return outputStream.toByteArray();
         }
+    }
 
-        String mimeType = getContentResolver().getType(imageUri);
-
-        if (mimeType == null || !mimeType.startsWith("image/")) {
-            mimeType = "image/jpeg";
+    private String resolveImageExtension(String mimeType) {
+        if ("image/png".equals(mimeType)) {
+            return ".png";
         }
-
-        String extension = mimeType.equals("image/png")
-                ? ".png"
-                : mimeType.equals("image/webp")
-                  ? ".webp"
-                  : ".jpg";
-
-        String filePath = UUID.randomUUID() + extension;
-
-        String projectUrl = SupabaseConfig.PROJECT_URL;
-
-        String uploadUrl = projectUrl
-                + "/storage/v1/object/food-images/"
-                + filePath;
-
-        RequestBody requestBody = RequestBody.create(
-                MediaType.parse(mimeType),
-                imageBytes
-        );
-        try {
-            String[] parts = accessToken.split("\\.");
-
-            if (parts.length == 3) {
-                byte[] decoded = Base64.decode(
-                        parts[1],
-                        Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING
-                );
-
-                JSONObject claims = new JSONObject(
-                        new String(decoded, java.nio.charset.StandardCharsets.UTF_8)
-                );
-
-                Log.e("AuthTokenCheck",
-                        "Role: " + claims.optString("role")
-                                + " | User ID: " + claims.optString("sub")
-                                + " | Expiry: " + claims.optLong("exp"));
-            } else {
-                Log.e("AuthTokenCheck", "Token does not have 3 JWT sections.");
-            }
-
-        } catch (Exception e) {
-            Log.e("AuthTokenCheck", "Could not inspect token: " + e.getMessage());
+        if ("image/webp".equals(mimeType)) {
+            return ".webp";
         }
-
-        Request checkRequest = new Request.Builder()
-                .url(SupabaseConfig.PROJECT_URL
-                        + "/rest/v1/rpc/is_staff_for_storage")
-                .post(RequestBody.create(
-                        MediaType.parse("application/json"),
-                        "{}"
-                ))
-                .header("apikey", SupabaseConfig.PUBLISHABLE_KEY)
-                .header("Authorization", "Bearer " + accessToken)
-                .build();
-
-        Log.e("FoodImageUpload", "URL: " + uploadUrl);
-
-        Log.e("FoodImageUpload", "MIME: " + mimeType);
-        Log.e("FoodImageUpload", "Image bytes: " + imageBytes.length);
-        Log.e("FoodImageUpload", "Token present: "
-                + (accessToken != null && !accessToken.isEmpty()));
-
-        try (Response checkResponse =
-                     httpClient.newCall(checkRequest).execute()) {
-
-            String result = checkResponse.body() != null
-                    ? checkResponse.body().string()
-                    : "Empty response";
-
-            Log.e("StaffFunctionTest",
-                    "HTTP " + checkResponse.code() + " | " + result);
-        }
-
-        Request request = new Request.Builder()
-                .url(uploadUrl)
-                .post(requestBody)
-                .header("apikey", SupabaseConfig.PUBLISHABLE_KEY)
-                .header("Authorization", "Bearer " + accessToken)
-
-                .header("Cache-Control", "3600")
-                .build();
-
-
-
-        try (Response response = httpClient.newCall(request).execute()) {
-
-            Log.e("FoodImageUpload", "HTTP code: " + response.code());
-            Log.e("FoodImageUpload", "Response headers: " + response.headers());
-            Log.e("FoodImageUpload", "Response message: " + response.message());
-
-            if (!response.isSuccessful()) {
-                String errorBody = response.body() != null
-                        ? response.body().string()
-                        : "No error details returned";
-
-                Log.e("FoodImageUpload",
-                        "HTTP " + response.code() + " | " + errorBody);
-
-                throw new Exception(
-                        "Image upload failed (" + response.code() + "): " + errorBody
-                );
-            }
-        }
-        return projectUrl
-                + "/storage/v1/object/public/food-images/"
-                + filePath;
+        return ".jpg";
     }
 
     @Override
