@@ -7,11 +7,12 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="24dp">
 
+        <!-- App Logo -->
         <TextView
             android:layout_width="90dp"
             android:layout_height="90dp"
@@ -22,16 +23,18 @@
             android:textSize="32sp"
             android:textStyle="bold" />
 
+        <!-- Welcome Heading -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="25dp"
+            android:gravity="center"
             android:text="Welcome to E-Canteen!"
             android:textColor="@color/deep_green"
             android:textSize="27sp"
-            android:textStyle="bold"
-            android:gravity="center" />
+            android:textStyle="bold" />
 
+        <!-- Description -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -41,6 +44,7 @@
             android:textColor="@color/secondary_text"
             android:textSize="14sp" />
 
+        <!-- Continue As -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -50,31 +54,41 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
+        <!-- Student Button -->
         <Button
             android:id="@+id/btnContinueAsStudent"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="56dp"
             android:layout_marginTop="20dp"
-            android:background="@drawable/bg_button_gradient"
+            android:background="@drawable/bg_header_gradient"
             android:backgroundTint="@null"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minHeight="0dp"
             android:text="Student"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="17sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
+        <!-- Canteen Staff Button -->
         <Button
             android:id="@+id/btnContinueAsStaff"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="56dp"
             android:layout_marginTop="13dp"
-            android:backgroundTint="@color/deep_green"
+            android:background="@drawable/bg_button_gradient"
+            android:backgroundTint="@null"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minHeight="0dp"
             android:text="Canteen Staff"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="17sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
+        <!-- Footer -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -85,4 +99,5 @@
             android:textSize="12sp" />
 
     </LinearLayout>
+
 </ScrollView>
