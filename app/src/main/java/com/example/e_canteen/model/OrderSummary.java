@@ -25,12 +25,19 @@ public class OrderSummary {
     public final PaymentStatus receiptStatus;
     public final String remarks;
 
+    /** When the student wants to collect the order (ISO timestamp, may be null). */
+    public final String pickupTime;
+
+    /** Item name -> quantity ordered. */
+    public final java.util.Map<String, Integer> itemQuantities;
+
     public OrderSummary(String orderId, String orderNumber, String studentName,
                         String orderStatus, String createdAt, String itemsText,
                         BigDecimal totalAmount, PaymentStatus paymentStatus,
                         String receiptId, String imagePath, String transactionId,
                         BigDecimal amountPaid, PaymentStatus receiptStatus,
-                        String remarks) {
+                        String remarks, String pickupTime,
+                        java.util.Map<String, Integer> itemQuantities) {
 
         this.orderId = orderId;
         this.orderNumber = orderNumber;
@@ -46,6 +53,8 @@ public class OrderSummary {
         this.amountPaid = amountPaid;
         this.receiptStatus = receiptStatus;
         this.remarks = remarks;
+        this.pickupTime = pickupTime;
+        this.itemQuantities = itemQuantities;
     }
 
     public boolean hasReceipt() {

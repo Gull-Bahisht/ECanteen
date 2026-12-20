@@ -63,6 +63,11 @@ public class StaffMainActivity extends AppCompatActivity {
         }
     }
 
+    /** Switches to the Orders tab (used by the dashboard's "View all"). */
+    public void openOrdersTab() {
+        openFragment(new StaffOrdersFragment(), navStaffOrders);
+    }
+
     private void openFragment(Fragment fragment, TextView selectedItem) {
 
         getSupportFragmentManager()
