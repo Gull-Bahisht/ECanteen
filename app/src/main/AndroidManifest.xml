@@ -13,6 +13,11 @@
         android:theme="@style/Theme.ECanteen">
 
         <activity
+            android:name=".AddEditFoodItemActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".PickupSelectionActivity"
             android:exported="false" />
 
