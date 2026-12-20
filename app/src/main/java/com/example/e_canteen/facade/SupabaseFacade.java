@@ -1,4 +1,3 @@
-
 package com.example.e_canteen.facade;
 
 import com.example.e_canteen.model.FoodCategory;
@@ -19,12 +18,18 @@ public class SupabaseFacade {
     private final OrderRepository orderRepository;
 
     public SupabaseFacade(String accessToken) {
-
         menuRepository = new SupabaseMenuRepository(accessToken);
         orderRepository = new SupabaseOrderRepository(accessToken);
     }
 
-    // MENU OPERATIONS
+    // Constructor for unit testing
+    public SupabaseFacade(
+            MenuRepository menuRepository,
+            OrderRepository orderRepository) {
+
+        this.menuRepository = menuRepository;
+        this.orderRepository = orderRepository;
+    }
 
     public List<FoodCategory> getCategories() throws Exception {
         return menuRepository.getCategories();
@@ -33,8 +38,6 @@ public class SupabaseFacade {
     public List<FoodItem> getAvailableFoodItems() throws Exception {
         return menuRepository.getAvailableFoodItems();
     }
-
-    // ORDER OPERATIONS
 
     public List<Order> getStudentOrders(String studentId) throws Exception {
         return orderRepository.getStudentOrders(studentId);
@@ -46,11 +49,8 @@ public class SupabaseFacade {
 
     public void updateOrderStatus(
             String orderId, OrderStatus status) throws Exception {
-
         orderRepository.updateOrderStatus(orderId, status);
     }
-
-    // STAFF: Mark cash as collected
 
     public void markOrderPaid(String orderId) throws Exception {
         orderRepository.markOrderPaid(orderId);
