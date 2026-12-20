@@ -16,6 +16,11 @@ public class MenuController {
         this.supabaseFacade = new SupabaseFacade(accessToken);
     }
 
+    // Constructor for unit testing
+    public MenuController(SupabaseFacade supabaseFacade) {
+        this.supabaseFacade = supabaseFacade;
+    }
+
     // Retrieve categories from Supabase
     public List<FoodCategory> getCategories() throws Exception {
         return supabaseFacade.getCategories();
