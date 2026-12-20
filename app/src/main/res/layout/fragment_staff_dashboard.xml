@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:padding="18dp">
 
-        <!-- Dashboard welcome header -->
+        <!-- Welcome Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -26,8 +26,7 @@
                 android:text="E-CANTEEN  •  STAFF"
                 android:textColor="#DDF3E8"
                 android:textSize="12sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.08"/>
+                android:textStyle="bold"/>
 
             <TextView
                 android:id="@+id/tvStaffGreeting"
@@ -49,23 +48,52 @@
 
         </LinearLayout>
 
-        <!-- Statistics heading -->
+        <!-- Orders Overview -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Today's overview"
+            android:text="Orders overview"
             android:textColor="@color/text_primary"
             android:textSize="19sp"
             android:textStyle="bold"/>
 
-        <!-- Statistics row 1 -->
+        <!-- Total Orders -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="100dp"
+            android:layout_marginTop="12dp"
+            android:padding="16dp"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Total Orders"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"/>
+
+            <TextView
+                android:id="@+id/tvTotalOrdersCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="0"
+                android:textColor="@color/primary"
+                android:textSize="27sp"
+                android:textStyle="bold"/>
+
+        </LinearLayout>
+
+        <!-- Row 1: Pending and Preparing -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
+            <!-- Pending -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="105dp"
@@ -87,13 +115,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="08"
+                    android:text="0"
                     android:textColor="@color/warning"
                     android:textSize="27sp"
                     android:textStyle="bold"/>
 
             </LinearLayout>
 
+            <!-- Preparing -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="105dp"
@@ -115,8 +144,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="05"
-                    android:textColor="@color/primary_light"
+                    android:text="0"
+                    android:textColor="@color/primary"
                     android:textSize="27sp"
                     android:textStyle="bold"/>
 
@@ -124,13 +153,14 @@
 
         </LinearLayout>
 
-        <!-- Statistics row 2 -->
+        <!-- Row 2: Ready and Completed -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
+            <!-- Ready -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="105dp"
@@ -152,13 +182,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="05"
+                    android:text="0"
                     android:textColor="@color/success"
                     android:textSize="27sp"
                     android:textStyle="bold"/>
 
             </LinearLayout>
 
+            <!-- Completed -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="105dp"
@@ -180,7 +211,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="21"
+                    android:text="0"
                     android:textColor="@color/primary"
                     android:textSize="27sp"
                     android:textStyle="bold"/>
@@ -189,288 +220,60 @@
 
         </LinearLayout>
 
-        <!-- Upcoming orders -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="25dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Upcoming orders"
-                android:textColor="@color/text_primary"
-                android:textSize="19sp"
-                android:textStyle="bold"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="View all"
-                android:textColor="@color/primary_light"
-                android:textStyle="bold"
-                android:textSize="13sp"/>
-
-        </LinearLayout>
-
-        <!-- Order 1 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="13dp"
-            android:padding="15dp"
-            android:orientation="vertical"
-            android:background="@drawable/bg_card">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="ECN-2026-00412"
-                    android:textColor="@color/text_primary"
-                    android:textStyle="bold"
-                    android:textSize="14sp"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:padding="7dp"
-                    android:text="Pending"
-                    android:textColor="#94651D"
-                    android:textSize="11sp"
-                    android:background="#FFF0D3"/>
-
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Ali Hassan  •  10:30 AM"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Chicken Biryani × 1, Mango Lassi × 2"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Total: Rs. 400"
-                android:textColor="@color/primary"
-                android:textStyle="bold"
-                android:textSize="14sp"/>
-
-            <TextView
-                android:id="@+id/btnStartPreparing"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:text="Start Preparing"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:background="@drawable/bg_button_gradient"/>
-
-        </LinearLayout>
-
-        <!-- Order 2 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:padding="15dp"
-            android:orientation="vertical"
-            android:background="@drawable/bg_card">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="ECN-2026-00413"
-                    android:textColor="@color/text_primary"
-                    android:textStyle="bold"
-                    android:textSize="14sp"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:padding="7dp"
-                    android:text="Preparing"
-                    android:textColor="@color/primary"
-                    android:textSize="11sp"
-                    android:background="#E3F0E9"/>
-
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Ayesha Khan  •  10:45 AM"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Veggie Wrap × 2, Water × 1"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Total: Rs. 255"
-                android:textColor="@color/primary"
-                android:textStyle="bold"
-                android:textSize="14sp"/>
-
-            <TextView
-                android:id="@+id/btnMarkReady"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:text="Mark as Ready"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold"
-                android:background="@drawable/bg_button_gradient"/>
-
-        </LinearLayout>
-
-        <!-- Daily popular items -->
+        <!-- Recent Orders -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="25dp"
-            android:text="Today's popular items"
+            android:layout_marginTop="26dp"
+            android:text="Recent Orders"
             android:textColor="@color/text_primary"
             android:textSize="19sp"
             android:textStyle="bold"/>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:padding="16dp"
-            android:orientation="vertical"
-            android:background="@drawable/bg_card">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="🍛  Chicken Biryani                 32 orders"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="12dp"
-                android:background="@color/border"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="🍔  Beef Burger                     24 orders"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="12dp"
-                android:background="@color/border"/>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="🌯  Veggie Wrap                    18 orders"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"/>
-
-        </LinearLayout>
-
-        <!-- Pickup slot utilization -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="25dp"
-            android:text="Pickup slot utilization"
-            android:textColor="@color/text_primary"
-            android:textSize="19sp"
-            android:textStyle="bold"/>
+            android:layout_marginTop="4dp"
+            android:text="The latest orders received by your canteen"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"/>
 
-        <LinearLayout
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvDashboardRecentOrders"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:padding="16dp"
-            android:orientation="vertical"
-            android:background="@drawable/bg_card">
+            android:nestedScrollingEnabled="false"/>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="10:30 AM  •  14 of 20 slots booked"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"/>
+        <TextView
+            android:id="@+id/tvRecentOrdersEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="18dp"
+            android:gravity="center"
+            android:text="No recent orders yet."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:visibility="gone"/>
 
-            <ProgressBar
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:layout_marginTop="10dp"
-                android:progress="70"
-                android:max="100"
-                android:progressTint="@color/accent"
-                android:progressBackgroundTint="@color/border"/>
+        <!-- Loading -->
+        <ProgressBar
+            android:id="@+id/progressStaffDashboard"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginTop="24dp"
+            android:visibility="gone"/>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="11:00 AM  •  8 of 20 slots booked"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"/>
-
-            <ProgressBar
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:layout_marginTop="10dp"
-                android:progress="40"
-                android:max="100"
-                android:progressTint="@color/primary_light"
-                android:progressBackgroundTint="@color/border"/>
-
-        </LinearLayout>
+        <TextView
+            android:id="@+id/tvDashboardMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text=""
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"/>
 
         <View
             android:layout_width="match_parent"
