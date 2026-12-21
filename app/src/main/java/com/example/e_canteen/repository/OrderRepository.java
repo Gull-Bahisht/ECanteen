@@ -31,7 +31,7 @@ public class OrderRepository {
     public static final String RECEIPT_BUCKET = "payment-receipts";
 
     private static final String ORDER_SELECT =
-            "order_id,order_number,student_name,total_amount,order_status,"
+            "order_id,order_number,student_name,total_amount,order_status,pickup_time,"
                     + "payment_status,created_at,"
                     + "order_items(item_name,quantity),"
                     + "payment_receipts(receipt_id,image_path,transaction_id,"
@@ -92,6 +92,8 @@ public class OrderRepository {
     private static OrderSummary parse(JSONObject o) throws Exception {
 
         StringBuilder items = new StringBuilder();
+        java.util.Map<String, Integer> quantities =
+                new java.util.LinkedHashMap<>();
         JSONArray itemArray = o.optJSONArray("order_items");
 
         if (itemArray != null) {
@@ -102,7 +104,12 @@ public class OrderRepository {
                     items.append("\n");
                 }
 
-                items.append(item.optString("item_name"))
+                String itemName = item.optString("item_name");
+                Integer prev = quantities.get(itemName);
+                quantities.put(itemName, (prev == null ? 0 : prev)
+                        + item.optInt("quantity"));
+
+                items.append(itemName)
                         .append(" \u00D7 ")
                         .append(item.optInt("quantity"));
             }
@@ -144,7 +151,9 @@ public class OrderRepository {
                         : parseStatus(latest.optString("verification_status")),
                 latest == null || latest.isNull("remarks")
                         ? null
-                        : latest.optString("remarks")
+                        : latest.optString("remarks"),
+                o.isNull("pickup_time") ? null : o.optString("pickup_time"),
+                quantities
         );
     }
 
