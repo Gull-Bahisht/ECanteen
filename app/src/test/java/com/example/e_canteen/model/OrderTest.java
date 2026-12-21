@@ -170,4 +170,18 @@ public class OrderTest {
         order.setTotalAmount(new BigDecimal("250.50"));
         assertEquals(new BigDecimal("250.50"), order.getTotalAmount());
     }
+    @Test(expected = IllegalStateException.class)
+    public void updateStatus_fromCompletedToPreparing_throwsException() {
+        Order order = new Order("o1", "ORD-1", "s1", "slot-1");
+        order.updateStatus(OrderStatus.Ready);
+        order.completeOrder();
+        order.updateStatus(OrderStatus.Preparing);
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void updateStatus_fromCancelledToConfirmed_throwsException() {
+        Order order = new Order("o1", "ORD-1", "s1", "slot-1");
+        order.cancelOrder();
+        order.updateStatus(OrderStatus.Confirmed);
+    }
 }

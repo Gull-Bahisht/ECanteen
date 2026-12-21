@@ -1,4 +1,3 @@
-
 package com.example.e_canteen.controller;
 
 import android.os.Handler;
@@ -11,6 +10,11 @@ import com.example.e_canteen.repository.SupabaseCartRepository;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+<<<<<<< HEAD
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+=======
+>>>>>>> origin/main
 
 public class CartController {
 
@@ -24,11 +28,46 @@ public class CartController {
             new Handler(Looper.getMainLooper());
 
     public CartController(String studentId, String accessToken) {
+<<<<<<< HEAD
+        this(
+                studentId,
+                new SupabaseCartRepository(accessToken),
+                mainThreadExecutor()
+        );
+    }
+
+    // Constructor for normal repository usage.
+    public CartController(String studentId, CartRepository cartRepository) {
+        this(
+                studentId,
+                cartRepository,
+                mainThreadExecutor()
+        );
+    }
+
+    // Constructor for unit testing.
+    public CartController(
+            String studentId,
+            CartRepository cartRepository,
+            Executor observerExecutor
+    ) {
+        if (studentId == null || studentId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Student ID is required.");
+        }
+
+        if (cartRepository == null) {
+            throw new IllegalArgumentException("Cart repository is required.");
+        }
+
+        if (observerExecutor == null) {
+            throw new IllegalArgumentException("Observer executor is required.");
+=======
 
         if (studentId == null || studentId.isEmpty()) {
             throw new IllegalArgumentException(
                     "Student ID is required."
             );
+>>>>>>> origin/main
         }
 
         this.studentId = studentId;
@@ -52,6 +91,35 @@ public class CartController {
 
     // Load the student's cart.
     public Cart loadCart() throws Exception {
+<<<<<<< HEAD
+        try {
+            return cartRepository.getCart(studentId);
+        } catch (Exception e) {
+            notifyObservers(observer -> observer.onCartError(e.getMessage()));
+            throw e;
+        }
+    }
+
+    public Cart addItem(FoodItem foodItem, int quantity) throws Exception {
+        try {
+            if (foodItem == null) {
+                throw new IllegalArgumentException("Food item is required.");
+            }
+            requirePositiveQuantity(quantity);
+
+            cartRepository.addItem(studentId, foodItem, quantity);
+            return refreshCart();
+        } catch (Exception e) {
+            notifyObservers(observer -> observer.onCartError(e.getMessage()));
+            throw e;
+        }
+    }
+
+    public Cart updateQuantity(String itemId, int quantity) throws Exception {
+        try {
+            requireValidItemId(itemId);
+            requirePositiveQuantity(quantity);
+=======
 
         return cartRepository.getCart(studentId);
     }
@@ -76,12 +144,52 @@ public class CartController {
             String itemId,
             int quantity
     ) throws Exception {
+>>>>>>> origin/main
 
+            cartRepository.updateQuantity(studentId, itemId, quantity);
+            return refreshCart();
+        } catch (Exception e) {
+            notifyObservers(observer -> observer.onCartError(e.getMessage()));
+            throw e;
+        }
+    }
+
+    public Cart removeItem(String itemId) throws Exception {
+        try {
+            requireValidItemId(itemId);
+
+            cartRepository.removeItem(studentId, itemId);
+            return refreshCart();
+        } catch (Exception e) {
+            notifyObservers(observer -> observer.onCartError(e.getMessage()));
+            throw e;
+        }
+    }
+
+    private Cart refreshCart() throws Exception {
+        Cart cart = cartRepository.getCart(studentId);
+        notifyObservers(observer -> observer.onCartUpdated(cart));
+        return cart;
+    }
+
+    private void requireValidItemId(String itemId) {
+        if (itemId == null || itemId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Item ID is required.");
+        }
+    }
+
+    private void requirePositiveQuantity(int quantity) {
         if (quantity <= 0) {
             throw new IllegalArgumentException(
                     "Quantity must be greater than zero."
             );
         }
+<<<<<<< HEAD
+    }
+
+    private void notifyObservers(Consumer<CartObserver> action) {
+        observerExecutor.execute(() -> {
+=======
 
         cartRepository.updateQuantity(
                 studentId,
@@ -117,12 +225,18 @@ public class CartController {
 
         mainHandler.post(() -> {
 
+>>>>>>> origin/main
             for (CartObserver observer : observers) {
-                observer.onCartUpdated(cart);
+                action.accept(observer);
             }
         });
     }
 
+<<<<<<< HEAD
+    private static Executor mainThreadExecutor() {
+        Handler handler = new Handler(Looper.getMainLooper());
+        return handler::post;
+=======
     private void notifyCartError(String message) {
 
         mainHandler.post(() -> {
@@ -131,5 +245,6 @@ public class CartController {
                 observer.onCartError(message);
             }
         });
+>>>>>>> origin/main
     }
 }

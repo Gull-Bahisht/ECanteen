@@ -1,4 +1,3 @@
-
 package com.example.e_canteen.model;
 
 import java.math.BigDecimal;
@@ -8,6 +7,18 @@ import java.util.List;
 
 public class Order {
 
+<<<<<<< HEAD
+    private final String orderId;
+    private final String orderNumber;
+    private final String studentId;
+    private final String pickupSlotId;
+
+    private BigDecimal totalAmount;
+    private OrderStatus orderStatus;
+    private PaymentStatus paymentStatus;
+
+    private final List<OrderItem> orderItems;
+=======
     private String orderId;
     private String orderNumber;
     private String studentId;
@@ -16,6 +27,7 @@ public class Order {
     private OrderStatus orderStatus;
     private PaymentStatus paymentStatus;
     private List<OrderItem> orderItems;
+>>>>>>> origin/main
 
     public Order(String orderId, String orderNumber,
                  String studentId, String pickupSlotId) {
@@ -64,10 +76,7 @@ public class Order {
     }
 
     public void addOrderItem(OrderItem item) {
-        if (item == null) {
-            throw new IllegalArgumentException(
-                    "Order item cannot be null");
-        }
+        requireNonNull(item, "Order item cannot be null");
 
         orderItems.add(item);
         calculateTotal();
@@ -93,17 +102,18 @@ public class Order {
     }
 
     public void updateStatus(OrderStatus newStatus) {
-        if (newStatus == null) {
-            throw new IllegalArgumentException(
-                    "Order status cannot be null");
+        requireNonNull(newStatus, "Order status cannot be null");
+
+        if (isTerminalStatus(orderStatus) && orderStatus != newStatus) {
+            throw new IllegalStateException(
+                    "Cannot change status of a " + orderStatus + " order");
         }
 
         orderStatus = newStatus;
     }
 
     public void cancelOrder() {
-        if (orderStatus == OrderStatus.Completed
-                || orderStatus == OrderStatus.Cancelled) {
+        if (isTerminalStatus(orderStatus)) {
             throw new IllegalStateException(
                     "Order cannot be cancelled");
         }
@@ -121,11 +131,41 @@ public class Order {
     }
 
     public void setPaymentStatus(PaymentStatus paymentStatus) {
-        if (paymentStatus == null) {
-            throw new IllegalArgumentException(
-                    "Payment status cannot be null");
-        }
+        requireNonNull(paymentStatus, "Payment status cannot be null");
 
         this.paymentStatus = paymentStatus;
     }
+<<<<<<< HEAD
+
+    public void setOrderDetails(
+            String orderDate,
+            String pickupStartTime,
+            String pickupEndTime) {
+
+        this.orderDate = orderDate;
+        this.pickupStartTime = pickupStartTime;
+        this.pickupEndTime = pickupEndTime;
+    }
+
+    public void setTotalAmount(BigDecimal totalAmount) {
+        if (totalAmount == null || totalAmount.signum() < 0) {
+            throw new IllegalArgumentException("Invalid order total");
+        }
+
+        this.totalAmount = totalAmount;
+    }
+
+    private boolean isTerminalStatus(OrderStatus status) {
+        return status == OrderStatus.Completed
+                || status == OrderStatus.Cancelled;
+    }
+
+    private void requireNonNull(Object value, String message) {
+        if (value == null) {
+            throw new IllegalArgumentException(message);
+        }
+    }
 }
+=======
+}
+>>>>>>> origin/main

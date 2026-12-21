@@ -1,5 +1,6 @@
 package com.example.e_canteen.controller;
 
+import com.example.e_canteen.exception.PaymentException;
 import com.example.e_canteen.model.Order;
 import com.example.e_canteen.model.OrderStatus;
 import com.example.e_canteen.repository.OrderRepository;
@@ -7,6 +8,7 @@ import com.example.e_canteen.repository.OrderRepository;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -16,14 +18,16 @@ public class OrderControllerTest {
 
     private FakeOrderRepository repository;
     private OrderController controller;
+    private OrderController staffController;
 
     @Before
     public void setUp() {
         repository = new FakeOrderRepository();
         controller = new OrderController("student-1", repository, Runnable::run);
+        staffController = OrderController.forStaff(repository, Runnable::run);
     }
 
-    // Constructor tests
+    // Constructor & factory tests
 
     @Test(expected = IllegalArgumentException.class)
     public void constructor_nullStudentId_throwsException() {
@@ -48,6 +52,16 @@ public class OrderControllerTest {
     @Test(expected = IllegalArgumentException.class)
     public void constructor_nullExecutor_throwsException() {
         new OrderController("student-1", repository, null);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void forStaff_nullRepository_throwsException() {
+        OrderController.forStaff(null, Runnable::run);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void forStaff_nullExecutor_throwsException() {
+        OrderController.forStaff(repository, null);
     }
 
     // Observer tests
@@ -83,6 +97,19 @@ public class OrderControllerTest {
         assertEquals("student-1", repository.lastStudentId);
         assertEquals(1, observer.loadedCount);
         assertEquals(0, observer.errorCount);
+    }
+
+    @Test
+    public void loadOrders_staffMode_callsGetAllOrdersAndNotifiesObserver() throws Exception {
+        TestObserver observer = new TestObserver();
+        staffController.addObserver(observer);
+        repository.allOrders.add(new Order("order-1", "ORD-1", "student-1", "slot-1"));
+
+        List<Order> result = staffController.loadOrders();
+
+        assertEquals(1, result.size());
+        assertTrue(repository.getAllOrdersCalled);
+        assertEquals(1, observer.loadedCount);
     }
 
     @Test
@@ -133,6 +160,94 @@ public class OrderControllerTest {
         }
     }
 
+    // Staff-mode updateOrderStatus tests
+
+    @Test
+    public void updateOrderStatus_staffMode_updatesStatusReloadsAndNotifies() throws Exception {
+        TestObserver observer = new TestObserver();
+        staffController.addObserver(observer);
+        repository.allOrders.add(new Order("order-1", "ORD-1", "student-1", "slot-1"));
+
+        staffController.updateOrderStatus("order-1", OrderStatus.Preparing);
+
+        assertEquals("order-1", repository.lastUpdatedOrderId);
+        assertEquals(OrderStatus.Preparing, repository.lastUpdatedStatus);
+        assertEquals(1, observer.loadedCount);
+        assertEquals(1, observer.statusUpdatedCount);
+        assertEquals("order-1", observer.lastUpdatedOrder.getOrderId());
+    }
+
+    @Test
+    public void updateOrderStatus_staffMode_orderNotFoundInReload_doesNotNotifyStatusUpdated() throws Exception {
+        TestObserver observer = new TestObserver();
+        staffController.addObserver(observer);
+        repository.allOrders.add(new Order("order-2", "ORD-2", "student-1", "slot-1"));
+
+        staffController.updateOrderStatus("order-missing", OrderStatus.Ready);
+
+        assertEquals(1, observer.loadedCount);
+        assertEquals(0, observer.statusUpdatedCount);
+    }
+
+    // Staff-mode markOrderPaid tests
+
+    @Test
+    public void markOrderPaid_staffMode_marksPaidAndReloads() throws Exception {
+        TestObserver observer = new TestObserver();
+        staffController.addObserver(observer);
+
+        staffController.markOrderPaid("order-1");
+
+        assertEquals("order-1", repository.lastPaidOrderId);
+        assertEquals(1, observer.loadedCount);
+        assertEquals(0, observer.errorCount);
+    }
+
+    @Test
+    public void markOrderPaid_staffMode_nullOrderId_throwsPaymentExceptionAndNotifies() {
+        TestObserver observer = new TestObserver();
+        staffController.addObserver(observer);
+
+        try {
+            staffController.markOrderPaid(null);
+            fail("Expected PaymentException");
+        } catch (Exception e) {
+            assertTrue(e instanceof PaymentException);
+            assertEquals("Cannot update payment: Order ID is missing.", e.getMessage());
+            assertEquals(1, observer.errorCount);
+        }
+    }
+
+    @Test
+    public void markOrderPaid_staffMode_blankOrderId_throwsPaymentExceptionAndNotifies() {
+        TestObserver observer = new TestObserver();
+        staffController.addObserver(observer);
+
+        try {
+            staffController.markOrderPaid("   ");
+            fail("Expected PaymentException");
+        } catch (Exception e) {
+            assertTrue(e instanceof PaymentException);
+            assertEquals("Cannot update payment: Order ID is missing.", e.getMessage());
+            assertEquals(1, observer.errorCount);
+        }
+    }
+
+    @Test
+    public void markOrderPaid_staffMode_repositoryThrows_notifiesErrorAndRethrows() {
+        TestObserver observer = new TestObserver();
+        staffController.addObserver(observer);
+        repository.shouldThrow = true;
+
+        try {
+            staffController.markOrderPaid("order-1");
+            fail("Expected exception to be thrown");
+        } catch (Exception e) {
+            assertEquals("Network error", e.getMessage());
+            assertEquals(1, observer.errorCount);
+        }
+    }
+
     // Helpers
 
     private static class TestObserver implements OrderObserver {
@@ -140,6 +255,7 @@ public class OrderControllerTest {
         int errorCount = 0;
         int statusUpdatedCount = 0;
         String lastErrorMessage;
+        Order lastUpdatedOrder;
 
         @Override
         public void onOrdersLoaded(List<Order> orders) {
@@ -155,12 +271,18 @@ public class OrderControllerTest {
         @Override
         public void onOrderStatusUpdated(Order order) {
             statusUpdatedCount++;
+            lastUpdatedOrder = order;
         }
     }
 
     private static class FakeOrderRepository implements OrderRepository {
         String lastStudentId;
+        String lastUpdatedOrderId;
+        OrderStatus lastUpdatedStatus;
+        String lastPaidOrderId;
+        boolean getAllOrdersCalled = false;
         boolean shouldThrow = false;
+        List<Order> allOrders = new ArrayList<>();
 
         @Override
         public List<Order> getStudentOrders(String studentId) throws Exception {
@@ -176,7 +298,8 @@ public class OrderControllerTest {
             if (shouldThrow) {
                 throw new Exception("Network error");
             }
-            return Collections.emptyList();
+            getAllOrdersCalled = true;
+            return allOrders;
         }
 
         @Override
@@ -184,6 +307,8 @@ public class OrderControllerTest {
             if (shouldThrow) {
                 throw new Exception("Network error");
             }
+            lastUpdatedOrderId = orderId;
+            lastUpdatedStatus = newStatus;
         }
 
         @Override
@@ -191,6 +316,7 @@ public class OrderControllerTest {
             if (shouldThrow) {
                 throw new Exception("Network error");
             }
+            lastPaidOrderId = orderId;
         }
     }
 }
