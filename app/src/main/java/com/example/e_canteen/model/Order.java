@@ -7,27 +7,20 @@ import java.util.List;
 
 public class Order {
 
-<<<<<<< HEAD
     private final String orderId;
     private final String orderNumber;
     private final String studentId;
     private final String pickupSlotId;
+
+    private String orderDate;
+    private String pickupStartTime;
+    private String pickupEndTime;
 
     private BigDecimal totalAmount;
     private OrderStatus orderStatus;
     private PaymentStatus paymentStatus;
 
     private final List<OrderItem> orderItems;
-=======
-    private String orderId;
-    private String orderNumber;
-    private String studentId;
-    private String pickupSlotId;
-    private BigDecimal totalAmount;
-    private OrderStatus orderStatus;
-    private PaymentStatus paymentStatus;
-    private List<OrderItem> orderItems;
->>>>>>> origin/main
 
     public Order(String orderId, String orderNumber,
                  String studentId, String pickupSlotId) {
@@ -135,7 +128,6 @@ public class Order {
 
         this.paymentStatus = paymentStatus;
     }
-<<<<<<< HEAD
 
     public void setOrderDetails(
             String orderDate,
@@ -166,6 +158,3 @@ public class Order {
         }
     }
 }
-=======
-}
->>>>>>> origin/main
