@@ -18,7 +18,7 @@
             android:layout_height="90dp"
             android:background="@drawable/bg_header_gradient"
             android:gravity="center"
-            android:text="EC"
+            android:text="🍔"
             android:textColor="@color/white"
             android:textSize="32sp"
             android:textStyle="bold" />
