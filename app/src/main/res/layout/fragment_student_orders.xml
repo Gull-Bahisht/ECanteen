@@ -45,82 +45,28 @@
                 android:text="Track your food and revisit your past orders."
                 android:textColor="@color/white"
                 android:textSize="13sp" />
-
         </LinearLayout>
 
-        <!-- Loading -->
-        <ProgressBar
-            android:id="@+id/progressOrders"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginTop="25dp"
-            android:visibility="gone" />
-
-        <!-- Current orders -->
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:text="Current Orders"
-            android:textColor="@color/dark_text"
-            android:textSize="19sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvNoCurrentOrders"
+            android:id="@+id/tvOrdersEmpty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:padding="18dp"
-            android:text="You don't have any current orders."
+            android:layout_marginTop="30dp"
+            android:gravity="center"
+            android:text="Loading your orders..."
             android:textColor="@color/secondary_text"
-            android:textSize="14sp"
-            android:visibility="gone" />
+            android:textSize="14sp" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvCurrentOrders"
+        <LinearLayout
+            android:id="@+id/llOrdersContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:nestedScrollingEnabled="false"
-            android:overScrollMode="never" />
-
-        <!-- Previous orders -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="25dp"
-            android:text="Previous Orders"
-            android:textColor="@color/dark_text"
-            android:textSize="19sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvNoPreviousOrders"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:padding="18dp"
-            android:text="Your completed orders will appear here."
-            android:textColor="@color/secondary_text"
-            android:textSize="14sp"
-            android:visibility="gone" />
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvPreviousOrders"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:nestedScrollingEnabled="false"
-            android:overScrollMode="never" />
+            android:layout_marginTop="10dp"
+            android:orientation="vertical" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="18dp" />
 
     </LinearLayout>
-
 </ScrollView>

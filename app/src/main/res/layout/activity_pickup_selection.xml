@@ -9,8 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="18dp"
-        android:paddingBottom="30dp">
+        android:padding="18dp">
 
         <!-- Back navigation -->
         <TextView
@@ -36,7 +35,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ALMOST THERE!"
+                android:text="CHECKOUT"
                 android:textColor="#D9F0E8"
                 android:textSize="12sp"
                 android:textStyle="bold"
@@ -85,7 +84,7 @@
                 android:id="@+id/tvPickupOrderItems"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Chicken Biryani  ×  1&#10;Mango Lassi  ×  2"
+                android:text=""
                 android:textColor="@color/dark_text"
                 android:textSize="15sp"
                 android:lineSpacingExtra="8dp"/>
@@ -115,7 +114,7 @@
                     android:id="@+id/tvPickupOrderTotal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Rs. 400"
+                    android:text="Rs. 0"
                     android:textColor="@color/fresh_green"
                     android:textSize="20sp"
                     android:textStyle="bold"/>
@@ -124,57 +123,38 @@
 
         </LinearLayout>
 
-        <!-- Date selection -->
+        <!-- Pickup time -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="01. Select Pickup Date"
+            android:text="Select Pickup Time"
             android:textColor="@color/dark_text"
             android:textSize="19sp"
             android:textStyle="bold"
             android:layout_marginTop="25dp"/>
 
         <TextView
-            android:id="@+id/tvSelectedPickupDate"
+            android:id="@+id/tvPickupHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Choose the time you want to collect your order today."
+            android:textColor="@color/secondary_text"
+            android:textSize="13sp"
+            android:layout_marginTop="5dp"/>
+
+        <TextView
+            android:id="@+id/tvSelectedPickupTime"
             android:layout_width="match_parent"
             android:layout_height="58dp"
             android:background="@drawable/bg_card"
             android:gravity="center_vertical"
             android:paddingHorizontal="17dp"
-            android:text="📅     Select a pickup date       ›"
+            android:text="🕒     Tap to select a time       ›"
             android:textColor="@color/dark_text"
             android:textSize="15sp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="13dp"
             android:clickable="true"
             android:focusable="true"/>
-
-        <!-- Time slot heading -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="02. Select a Time Slot"
-            android:textColor="@color/dark_text"
-            android:textSize="19sp"
-            android:textStyle="bold"
-            android:layout_marginTop="25dp"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Choose one of the available collection times."
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp"
-            android:layout_marginTop="5dp"/>
-
-        <!-- Time slots -->
-
-        <RadioGroup
-            android:id="@+id/rgPickupSlots"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginTop="13dp" />
-
 
         <!-- Continue button -->
         <Button
@@ -182,10 +162,10 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="27dp"
-            android:layout_marginBottom="40dp"
+            android:layout_marginBottom="22dp"
             android:background="@drawable/bg_button_gradient"
             android:backgroundTint="@null"
-            android:text="Review Order"
+            android:text="Place Order &amp; Continue to Payment"
             android:textColor="@color/white"
             android:textSize="16sp"
             android:textStyle="bold"

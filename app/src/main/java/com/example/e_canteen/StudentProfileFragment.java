@@ -1,37 +1,34 @@
-
 package com.example.e_canteen;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import android.widget.Toast;
-import android.content.Intent;
-import android.content.Context;
-import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.example.e_canteen.util.SessionManager;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class StudentProfileFragment extends Fragment {
 
-    private static final String TAG = "StudentProfile";
-
-    private Button btnStudentLogout;
-    private TextView tvProfileName, tvProfileEmail;
-    private TextView tvFullName, tvEmail, tvPhone, tvAvatar;
-
-    private Button btnEditProfile;
+    private TextView tvAvatar;
+    private TextView tvHeaderName;
+    private TextView tvHeaderEmail;
+    private TextView tvFullName;
+    private TextView tvEmail;
+    private TextView tvPhone;
 
     private ExecutorService executor;
 
@@ -48,137 +45,89 @@ public class StudentProfileFragment extends Fragment {
                 false
         );
 
-        tvProfileName = view.findViewById(R.id.tvStudentProfileName);
-        tvProfileEmail = view.findViewById(R.id.tvStudentProfileEmail);
-
+        tvAvatar = view.findViewById(R.id.tvStudentAvatar);
+        tvHeaderName = view.findViewById(R.id.tvStudentProfileName);
+        tvHeaderEmail = view.findViewById(R.id.tvStudentProfileEmail);
         tvFullName = view.findViewById(R.id.tvStudentFullName);
         tvEmail = view.findViewById(R.id.tvStudentEmail);
         tvPhone = view.findViewById(R.id.tvStudentPhone);
-        tvAvatar = view.findViewById(R.id.tvStudentAvatar);
 
-        btnEditProfile = view.findViewById(R.id.btnEditStudentProfile);
+        view.findViewById(R.id.btnStudentLogout).setOnClickListener(v ->
+                SessionManager.confirmLogout(requireActivity()));
 
-        btnEditProfile.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                    requireContext(),
-                    EditProfileActivity.class
-            );
-            startActivity(intent);
-        });
+        SharedPreferences prefs = requireActivity().getSharedPreferences(
+                "ECanteenSession", Context.MODE_PRIVATE);
 
-        btnStudentLogout = view.findViewById(R.id.btnStudentLogout);
+        // Show the logged-in account straight away...
+        show(prefs.getString("USER_NAME", ""),
+                prefs.getString("USER_EMAIL", ""),
+                null);
 
-        btnStudentLogout.setOnClickListener(v -> logoutStudent());
+        // ...then fill in the rest (phone number) from the profile row.
+        String userId = prefs.getString("USER_ID", null);
+        String token = prefs.getString("ACCESS_TOKEN", null);
 
-        executor = Executors.newSingleThreadExecutor();
+        if (userId != null && token != null) {
+            executor = Executors.newSingleThreadExecutor();
+
+            executor.execute(() -> {
+                try {
+                    JSONArray rows = SupabaseClient.requestArray(
+                            "/rest/v1/profiles?id=eq." + userId
+                                    + "&select=full_name,email,phone_number",
+                            "GET", null, token, null);
+
+                    if (rows.length() == 0) {
+                        return;
+                    }
+
+                    JSONObject p = rows.getJSONObject(0);
+                    String name = p.optString("full_name", "").trim();
+                    String email = p.optString("email", "").trim();
+                    String phone = p.isNull("phone_number")
+                            ? null : p.optString("phone_number", "").trim();
+
+                    if (!isAdded() || getActivity() == null) {
+                        return;
+                    }
+
+                    getActivity().runOnUiThread(() -> {
+                        if (tvFullName == null) {
+                            return;
+                        }
+                        show(name.isEmpty()
+                                        ? prefs.getString("USER_NAME", "")
+                                        : name,
+                                email.isEmpty()
+                                        ? prefs.getString("USER_EMAIL", "")
+                                        : email,
+                                phone);
+                    });
+
+                } catch (Exception e) {
+                    android.util.Log.e("PROFILE_ERROR",
+                            "Failed to load profile", e);
+                }
+            });
+        }
 
         return view;
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
+    private void show(String name, String email, @Nullable String phone) {
 
-        if (executor != null && !executor.isShutdown()) {
-            loadStudentProfile();
+        tvHeaderName.setText(name);
+        tvFullName.setText(name);
+        tvHeaderEmail.setText(email);
+        tvEmail.setText(email);
+
+        tvAvatar.setText(name.isEmpty()
+                ? "?"
+                : name.substring(0, 1).toUpperCase(Locale.ROOT));
+
+        if (phone != null) {
+            tvPhone.setText(phone.isEmpty() ? "Not added" : phone);
         }
-    }
-
-    private void loadStudentProfile() {
-
-        SharedPreferences preferences =
-                requireContext().getSharedPreferences(
-                        "ECanteenSession",
-                        Context.MODE_PRIVATE
-                );
-
-        String userId = preferences.getString("USER_ID", null);
-        String accessToken = preferences.getString("ACCESS_TOKEN", null);
-
-        if (userId == null || accessToken == null || accessToken.isEmpty()) {
-            Toast.makeText(
-                    requireContext(),
-                    "Please log in again to view your profile.",
-                    Toast.LENGTH_LONG
-            ).show();
-            return;
-        }
-
-        executor.execute(() -> {
-
-            try {
-
-                String endpoint =
-                        "/rest/v1/profiles?select=full_name,email,student_id,department,phone_number"
-                                + "&id=eq." + userId;
-
-                JSONArray result = SupabaseClient.getArray(
-                        endpoint,
-                        accessToken
-                );
-
-                if (result.length() == 0) {
-                    throw new Exception("Student profile not found.");
-                }
-
-                JSONObject profile = result.getJSONObject(0);
-
-                String name = profile.optString("full_name", "Student");
-                String email = profile.optString("email", "Not available");
-
-                String phone = profile.isNull("phone_number")
-                        ? ""
-                        : profile.optString("phone_number", "");
-
-                if (name.trim().isEmpty()) {
-                    name = "Student";
-                }
-
-                if (email.trim().isEmpty()) {
-                    email = "Not available";
-                }
-
-                final String finalName = name;
-                final String finalEmail = email;
-                final String finalPhone =
-                        phone.trim().isEmpty() ? "Not added" : phone;
-
-                if (isAdded()) {
-                    requireActivity().runOnUiThread(() -> {
-
-                        if (!isAdded()) return;
-
-                        tvProfileName.setText(finalName);
-                        tvProfileEmail.setText(finalEmail);
-
-                        tvFullName.setText(finalName);
-                        tvEmail.setText(finalEmail);
-                        tvPhone.setText(finalPhone);
-
-                        tvAvatar.setText(
-                                finalName.substring(0, 1).toUpperCase()
-                        );
-                    });
-                }
-
-            } catch (Exception e) {
-
-                Log.e(TAG, "Failed to load student profile", e);
-
-                if (isAdded()) {
-                    requireActivity().runOnUiThread(() -> {
-
-                        if (!isAdded()) return;
-
-                        Toast.makeText(
-                                requireContext(),
-                                "Unable to load profile: " + e.getMessage(),
-                                Toast.LENGTH_LONG
-                        ).show();
-                    });
-                }
-            }
-        });
     }
 
     @Override
@@ -189,40 +138,12 @@ public class StudentProfileFragment extends Fragment {
             executor.shutdownNow();
             executor = null;
         }
-    }
 
-    private void logoutStudent() {
-
-        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Log Out")
-                .setMessage("Are you sure you want to log out?")
-                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
-                .setPositiveButton("Log Out", (dialog, which) -> {
-
-                    SharedPreferences preferences =
-                            requireContext().getSharedPreferences(
-                                    "ECanteenSession",
-                                    android.content.Context.MODE_PRIVATE
-                            );
-
-                    // Clear the saved student session
-                    preferences.edit().clear().apply();
-
-                    // Return to Welcome screen
-                    Intent intent = new Intent(
-                            requireContext(),
-                            WelcomeActivity.class
-                    );
-
-                    intent.setFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK |
-                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    );
-
-                    startActivity(intent);
-                    requireActivity().finish();
-
-                })
-                .show();
+        tvAvatar = null;
+        tvHeaderName = null;
+        tvHeaderEmail = null;
+        tvFullName = null;
+        tvEmail = null;
+        tvPhone = null;
     }
 }

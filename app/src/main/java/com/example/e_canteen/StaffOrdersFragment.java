@@ -1,6 +1,7 @@
-
 package com.example.e_canteen;
 
+import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.Editable;
@@ -10,47 +11,40 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ProgressBar;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
-import com.example.e_canteen.controller.OrderController;
-import com.example.e_canteen.controller.OrderObserver;
-import com.example.e_canteen.model.Order;
-import com.example.e_canteen.model.OrderStatus;
+import com.example.e_canteen.model.OrderSummary;
+import com.example.e_canteen.model.PaymentStatus;
+import com.example.e_canteen.repository.OrderRepository;
+import com.example.e_canteen.util.OrderUi;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class StaffOrdersFragment extends Fragment
-        implements OrderObserver {
+/** Staff orders: review queue with uploaded payment screenshots. */
+public class StaffOrdersFragment extends Fragment {
 
-    private EditText etSearch;
-    private ProgressBar progressBar;
+    // null = show all, otherwise the order_status to show
+    private String statusFilter = null;
+    private String searchText = "";
+
+    private final List<OrderSummary> allOrders = new ArrayList<>();
+
+    private LinearLayout llOrders;
     private TextView tvEmpty;
-    private RecyclerView rvOrders;
-
-    private Button btnAll, btnPending, btnPreparing,
-            btnReady, btnCompleted;
-
-    private OrderController orderController;
-    private StaffOrderAdapter adapter;
-
+    private EditText etSearch;
+    private TextView[] filterViews;
+    private String[] filterValues;
     private ExecutorService executor;
-
-    private final List<Order> allOrders = new ArrayList<>();
-
-    private String selectedFilter = "ALL";
-    private String searchQuery = "";
 
     @Nullable
     @Override
@@ -59,420 +53,313 @@ public class StaffOrdersFragment extends Fragment
             @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState
     ) {
-
         View view = inflater.inflate(
-                R.layout.fragment_staff_orders,
-                container,
-                false
-        );
+                R.layout.fragment_staff_orders, container, false);
 
-        initializeViews(view);
-        setupRecyclerView();
-        setupFilters();
-        setupSearch();
-
-        SharedPreferences preferences =
-                requireContext().getSharedPreferences(
-                        "ECanteenSession",
-                        android.content.Context.MODE_PRIVATE
-                );
-
-        String accessToken =
-                preferences.getString("ACCESS_TOKEN", "");
-
-        if (accessToken == null || accessToken.trim().isEmpty()) {
-
-            Toast.makeText(
-                    requireContext(),
-                    "Session expired. Please log in again.",
-                    Toast.LENGTH_LONG
-            ).show();
-
-            return view;
-        }
-
+        llOrders = view.findViewById(R.id.llStaffOrders);
+        tvEmpty = view.findViewById(R.id.tvStaffOrdersEmpty);
+        etSearch = view.findViewById(R.id.etStaffOrderSearch);
         executor = Executors.newSingleThreadExecutor();
 
-        orderController = OrderController.forStaff(accessToken);
-        orderController.addObserver(this);
+        filterViews = new TextView[]{
+                view.findViewById(R.id.filterAllOrders),
+                view.findViewById(R.id.filterPendingOrders),
+                view.findViewById(R.id.filterConfirmedOrders),
+                view.findViewById(R.id.filterPreparingOrders),
+                view.findViewById(R.id.filterReadyOrders),
+                view.findViewById(R.id.filterCompletedOrders)
+        };
 
-        loadOrders();
+        filterValues = new String[]{
+                null, "PendingPayment", "Confirmed", "Preparing", "Ready", "Completed"
+        };
 
-        return view;
-    }
+        for (int i = 0; i < filterViews.length; i++) {
+            final int index = i;
 
-    // Initialize XML views
-    private void initializeViews(View view) {
-
-        etSearch = view.findViewById(R.id.etStaffOrderSearch);
-        progressBar = view.findViewById(R.id.progressStaffOrders);
-        tvEmpty = view.findViewById(R.id.tvStaffOrdersEmpty);
-        rvOrders = view.findViewById(R.id.rvStaffOrders);
-
-        btnAll = view.findViewById(R.id.filterAllOrders);
-        btnPending = view.findViewById(R.id.filterPendingOrders);
-        btnPreparing = view.findViewById(R.id.filterPreparingOrders);
-        btnReady = view.findViewById(R.id.filterReadyOrders);
-        btnCompleted = view.findViewById(R.id.filterCompletedOrders);
-    }
-
-    // Setup RecyclerView and adapter listeners
-    private void setupRecyclerView() {
-
-        adapter = new StaffOrderAdapter(
-                new HashMap<>(),
-                new StaffOrderAdapter.StaffOrderListener() {
-
-                    @Override
-                    public void onUpdateStatus(
-                            Order order,
-                            OrderStatus newStatus
-                    ) {
-                        updateOrderStatus(order, newStatus);
-                    }
-
-                    @Override
-                    public void onMarkPaid(Order order) {
-                        markOrderPaid(order);
-                    }
-                }
-        );
-
-        rvOrders.setLayoutManager(
-                new LinearLayoutManager(requireContext()));
-
-        rvOrders.setAdapter(adapter);
-    }
-
-    // Setup order filters
-    private void setupFilters() {
-
-        btnAll.setOnClickListener(v -> selectFilter("ALL"));
-
-        btnPending.setOnClickListener(v -> selectFilter("PENDING"));
-
-        btnPreparing.setOnClickListener(v -> selectFilter("PREPARING"));
-
-        btnReady.setOnClickListener(v -> selectFilter("READY"));
-
-        btnCompleted.setOnClickListener(v -> selectFilter("COMPLETED"));
-    }
-
-    private void selectFilter(String filter) {
-
-        selectedFilter = filter;
-        applyFilters();
-    }
-
-    // Setup search
-    private void setupSearch() {
+            filterViews[i].setOnClickListener(v -> {
+                statusFilter = filterValues[index];
+                updateFilterStyles();
+                render();
+            });
+        }
 
         etSearch.addTextChangedListener(new TextWatcher() {
-
             @Override
             public void beforeTextChanged(
-                    CharSequence s,
-                    int start,
-                    int count,
-                    int after
-            ) {
+                    CharSequence s, int start, int count, int after) {
             }
 
             @Override
             public void onTextChanged(
-                    CharSequence s,
-                    int start,
-                    int before,
-                    int count
-            ) {
-
-                searchQuery = s.toString().trim().toLowerCase();
-                applyFilters();
+                    CharSequence s, int start, int before, int count) {
+                searchText = s.toString().trim().toLowerCase(Locale.ROOT);
+                render();
             }
 
             @Override
             public void afterTextChanged(Editable s) {
             }
         });
+
+        updateFilterStyles();
+
+        return view;
     }
 
-    // Load orders through controller
-    private void loadOrders() {
-
-        if (orderController == null || executor == null
-                || executor.isShutdown()) {
-            return;
-        }
-
-        showLoading(true);
-
-        executor.execute(() -> {
-
-            try {
-
-                orderController.loadOrders();
-
-            } catch (Exception e) {
-
-                android.util.Log.e(
-                        "StaffOrders",
-                        "Unable to load orders",
-                        e
-                );
-            }
-        });
-    }
-
-    // Called when orders are successfully loaded
-    @Override
-    public void onOrdersLoaded(List<Order> orders) {
-
-        if (!isAdded()) return;
-
-        allOrders.clear();
-        allOrders.addAll(orders);
-
-        showLoading(false);
-        applyFilters();
-    }
-
-    // Called when loading orders fails
-    @Override
-    public void onOrderError(String message) {
-
-        if (!isAdded()) return;
-
-        showLoading(false);
-
-        Toast.makeText(
-                requireContext(),
-                "Order error: " + message,
-                Toast.LENGTH_LONG
-        ).show();
-
-        if (allOrders.isEmpty()) {
-            tvEmpty.setText(
-                    "Unable to load orders. Please try again.");
-            tvEmpty.setVisibility(View.VISIBLE);
-        }
-    }
-
-    // Called after order status updates
-    @Override
-    public void onOrderStatusUpdated(Order order) {
-
-        if (!isAdded()) return;
-
-        Toast.makeText(
-                requireContext(),
-                "Order status updated successfully!",
-                Toast.LENGTH_SHORT
-        ).show();
-    }
-
-    // Apply selected filter and search query
-    private void applyFilters() {
-
-        List<Order> filteredOrders = new ArrayList<>();
-
-        for (Order order : allOrders) {
-
-            String status = order.getOrderStatus().name();
-
-            boolean matchesFilter;
-
-            switch (selectedFilter) {
-
-                case "PENDING":
-                    matchesFilter =
-                            status.equals("PendingPayment")
-                                    || status.equals("Confirmed");
-                    break;
-
-                case "PREPARING":
-                    matchesFilter = status.equals("Preparing");
-                    break;
-
-                case "READY":
-                    matchesFilter = status.equals("Ready");
-                    break;
-
-                case "COMPLETED":
-                    matchesFilter = status.equals("Completed");
-                    break;
-
-                default:
-                    matchesFilter = true;
-                    break;
-            }
-
-            String orderNumber =
-                    order.getOrderNumber() == null
-                            ? ""
-                            : order.getOrderNumber().toLowerCase();
-
-            String studentId =
-                    order.getStudentId() == null
-                            ? ""
-                            : order.getStudentId().toLowerCase();
-
-            boolean matchesSearch =
-                    orderNumber.contains(searchQuery)
-                            || studentId.contains(searchQuery);
-
-            if (matchesFilter && matchesSearch) {
-                filteredOrders.add(order);
-            }
-        }
-
-        adapter.setOrders(filteredOrders);
-
-        if (filteredOrders.isEmpty()) {
-
-            tvEmpty.setText("No orders found.");
-            tvEmpty.setVisibility(View.VISIBLE);
-            rvOrders.setVisibility(View.GONE);
-
-        } else {
-
-            tvEmpty.setVisibility(View.GONE);
-            rvOrders.setVisibility(View.VISIBLE);
-        }
-    }
-
-    // Update order status
-    private void updateOrderStatus(
-            Order order,
-            OrderStatus newStatus
-    ) {
-
-        if (orderController == null || executor == null
-                || executor.isShutdown()) {
-            return;
-        }
-
-        showLoading(true);
-
-        executor.execute(() -> {
-
-            try {
-
-                orderController.updateOrderStatus(
-                        order.getOrderId(),
-                        newStatus
-                );
-
-            } catch (Exception e) {
-
-                android.util.Log.e(
-                        "StaffOrders",
-                        "Status update failed",
-                        e
-                );
-
-                if (isAdded()) {
-                    requireActivity().runOnUiThread(() -> {
-
-                        if (isAdded()) {
-                            showLoading(false);
-
-                            Toast.makeText(
-                                    requireContext(),
-                                    "Could not update order status.",
-                                    Toast.LENGTH_SHORT
-                            ).show();
-                        }
-                    });
-                }
-            }
-        });
-    }
-
-    // Mark cash as collected
-    private void markOrderPaid(Order order) {
-
-        if (orderController == null || executor == null
-                || executor.isShutdown()) {
-            return;
-        }
-
-        showLoading(true);
-
-        executor.execute(() -> {
-
-            try {
-
-                orderController.markOrderPaid(order.getOrderId());
-
-                if (isAdded()) {
-                    requireActivity().runOnUiThread(() -> {
-
-                        if (isAdded()) {
-                            Toast.makeText(
-                                    requireContext(),
-                                    "Cash collected successfully!",
-                                    Toast.LENGTH_SHORT
-                            ).show();
-                        }
-                    });
-                }
-
-            } catch (Exception e) {
-
-                android.util.Log.e(
-                        "StaffOrders",
-                        "Cash collection update failed",
-                        e
-                );
-
-                if (isAdded()) {
-                    requireActivity().runOnUiThread(() -> {
-
-                        if (isAdded()) {
-                            showLoading(false);
-
-                            Toast.makeText(
-                                    requireContext(),
-                                    "Could not update cash collection.",
-                                    Toast.LENGTH_SHORT
-                            ).show();
-                        }
-                    });
-                }
-            }
-        });
-    }
-
-    // Show or hide loading indicator
-    private void showLoading(boolean loading) {
-
-        if (!isAdded() || progressBar == null) return;
-
-        progressBar.setVisibility(
-                loading ? View.VISIBLE : View.GONE
-        );
-    }
-
+    // Reload when returning from the review screen so the list is current.
     @Override
     public void onResume() {
         super.onResume();
+        loadOrders();
+    }
 
-        if (orderController != null) {
-            loadOrders();
+    private void loadOrders() {
+
+        if (executor == null || executor.isShutdown()) {
+            return;
+        }
+
+        SharedPreferences prefs = requireActivity().getSharedPreferences(
+                "ECanteenSession", Context.MODE_PRIVATE);
+
+        String token = prefs.getString("ACCESS_TOKEN", null);
+
+        if (token == null) {
+            tvEmpty.setText("Please log in again.");
+            return;
+        }
+
+        executor.execute(() -> {
+            try {
+                List<OrderSummary> orders =
+                        new OrderRepository(token).getAllOrders();
+
+                runOnUi(() -> {
+                    allOrders.clear();
+                    allOrders.addAll(orders);
+                    render();
+                });
+
+            } catch (Exception e) {
+                runOnUi(() -> {
+                    tvEmpty.setVisibility(View.VISIBLE);
+                    tvEmpty.setText("Could not load orders.\n"
+                            + OrderRepository.friendlyError(e));
+                });
+            }
+        });
+    }
+
+    private void render() {
+
+        if (llOrders == null) {
+            return;
+        }
+
+        llOrders.removeAllViews();
+
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        int shown = 0;
+
+        for (OrderSummary o : allOrders) {
+
+            if (statusFilter != null && !statusFilter.equals(o.orderStatus)) {
+                continue;
+            }
+
+            if (!searchText.isEmpty()
+                    && !o.orderNumber.toLowerCase(Locale.ROOT)
+                    .contains(searchText)
+                    && !o.studentName.toLowerCase(Locale.ROOT)
+                    .contains(searchText)) {
+                continue;
+            }
+
+            View row = inflater.inflate(
+                    R.layout.item_staff_order, llOrders, false);
+
+            bindRow(row, o);
+            llOrders.addView(row);
+            shown++;
+        }
+
+        tvEmpty.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+        tvEmpty.setText("No orders found.");
+    }
+
+    private void bindRow(View row, OrderSummary o) {
+
+        ((TextView) row.findViewById(R.id.tvStaffOrderNumber))
+                .setText(o.orderNumber);
+        ((TextView) row.findViewById(R.id.tvStaffOrderStatus))
+                .setText(OrderUi.orderStatusLabel(o.orderStatus));
+        ((TextView) row.findViewById(R.id.tvStaffStudent))
+                .setText("Student: " + o.studentName);
+        ((TextView) row.findViewById(R.id.tvStaffItems))
+                .setText(o.itemsText);
+        ((TextView) row.findViewById(R.id.tvStaffTotal))
+                .setText("Total: " + OrderUi.money(o.totalAmount));
+
+        bindAdvanceButton(row, o);
+
+        TextView tvPayment = row.findViewById(R.id.tvStaffPaymentStatus);
+        Button btnReview = row.findViewById(R.id.btnStaffReviewPayment);
+
+        if (!o.hasReceipt()) {
+
+            tvPayment.setText("No payment receipt uploaded yet");
+            tvPayment.setTextColor(
+                    requireContext().getColor(R.color.text_secondary));
+            btnReview.setVisibility(View.GONE);
+            return;
+        }
+
+        btnReview.setVisibility(View.VISIBLE);
+
+        if (o.receiptStatus == PaymentStatus.Verified) {
+
+            tvPayment.setText("Payment: Verified");
+            tvPayment.setTextColor(requireContext().getColor(R.color.success));
+            btnReview.setText("View receipt");
+
+        } else if (o.receiptStatus == PaymentStatus.Rejected) {
+
+            tvPayment.setText("Payment: Rejected");
+            tvPayment.setTextColor(requireContext().getColor(R.color.error));
+            btnReview.setText("View receipt");
+
+        } else {
+
+            tvPayment.setText("Payment: Awaiting verification");
+            tvPayment.setTextColor(requireContext().getColor(R.color.warning));
+            btnReview.setText("Review payment");
+        }
+
+        btnReview.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    requireContext(), ReceiptReviewActivity.class);
+
+            intent.putExtra(ReceiptReviewActivity.EXTRA_ORDER_ID, o.orderId);
+            startActivity(intent);
+        });
+    }
+
+    // The next step for a paid order: Confirmed -> Preparing -> Ready -> Completed
+    private void bindAdvanceButton(View row, OrderSummary o) {
+
+        Button btn = row.findViewById(R.id.btnStaffAdvanceStatus);
+
+        String next;
+        String label;
+
+        if ("Confirmed".equals(o.orderStatus)) {
+            next = "Preparing";
+            label = "Start preparing";
+        } else if ("Preparing".equals(o.orderStatus)) {
+            next = "Ready";
+            label = "Mark as ready for pickup";
+        } else if ("Ready".equals(o.orderStatus)) {
+            next = "Completed";
+            label = "Mark as completed";
+        } else {
+            btn.setVisibility(View.GONE);
+            return;
+        }
+
+        btn.setVisibility(View.VISIBLE);
+        btn.setEnabled(true);
+        btn.setAlpha(1f);
+        btn.setText(label);
+
+        btn.setOnClickListener(v -> updateStatus(btn, o, next));
+    }
+
+    private void updateStatus(Button btn, OrderSummary o, String next) {
+
+        if (executor == null || executor.isShutdown()) {
+            return;
+        }
+
+        SharedPreferences prefs = requireActivity().getSharedPreferences(
+                "ECanteenSession", Context.MODE_PRIVATE);
+
+        String token = prefs.getString("ACCESS_TOKEN", null);
+
+        if (token == null) {
+            Toast.makeText(requireContext(), "Please log in again.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        btn.setEnabled(false);
+        btn.setAlpha(0.5f);
+
+        executor.execute(() -> {
+            try {
+                new OrderRepository(token)
+                        .updateOrderStatus(o.orderId, next);
+
+                runOnUi(() -> {
+                    Toast.makeText(requireContext(),
+                            o.orderNumber + " marked as "
+                                    + OrderUi.orderStatusLabel(next) + ".",
+                            Toast.LENGTH_SHORT).show();
+                    loadOrders();
+                });
+
+            } catch (Exception e) {
+                runOnUi(() -> {
+                    btn.setEnabled(true);
+                    btn.setAlpha(1f);
+                    Toast.makeText(requireContext(),
+                            OrderRepository.friendlyError(e),
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private void updateFilterStyles() {
+
+        for (int i = 0; i < filterViews.length; i++) {
+
+            boolean active = java.util.Objects.equals(
+                    filterValues[i], statusFilter);
+
+            filterViews[i].setBackgroundResource(active
+                    ? R.drawable.bg_button_gradient
+                    : R.drawable.bg_card);
+
+            filterViews[i].setTextColor(requireContext().getColor(active
+                    ? R.color.white
+                    : R.color.text_primary));
+        }
+    }
+
+    private void runOnUi(Runnable action) {
+
+        if (isAdded() && getActivity() != null) {
+            getActivity().runOnUiThread(() -> {
+                if (isAdded() && llOrders != null) {
+                    action.run();
+                }
+            });
         }
     }
 
     @Override
     public void onDestroyView() {
-
-        if (orderController != null) {
-            orderController.removeObserver(this);
-        }
+        super.onDestroyView();
 
         if (executor != null) {
             executor.shutdownNow();
+            executor = null;
         }
 
-        super.onDestroyView();
+        llOrders = null;
+        tvEmpty = null;
+        etSearch = null;
+        filterViews = null;
     }
 }

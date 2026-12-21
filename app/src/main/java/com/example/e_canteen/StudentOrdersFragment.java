@@ -1,274 +1,210 @@
-
 package com.example.e_canteen;
 
+import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ProgressBar;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
-import com.example.e_canteen.controller.OrderController;
-import com.example.e_canteen.controller.OrderObserver;
-import com.example.e_canteen.model.Order;
-import com.example.e_canteen.model.OrderStatus;
+import com.example.e_canteen.model.OrderSummary;
+import com.example.e_canteen.model.PaymentStatus;
+import com.example.e_canteen.repository.OrderRepository;
+import com.example.e_canteen.util.OrderUi;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class StudentOrdersFragment extends Fragment
-        implements OrderObserver {
+/** Student orders: shows every order with its live payment status. */
+public class StudentOrdersFragment extends Fragment {
 
-    private RecyclerView rvCurrentOrders;
-    private RecyclerView rvPreviousOrders;
-
-    private TextView tvNoCurrentOrders;
-    private TextView tvNoPreviousOrders;
-
-    private ProgressBar progressOrders;
-
-    private OrderAdapter currentAdapter;
-    private OrderAdapter previousAdapter;
-
-    private OrderController orderController;
-
-    private ExecutorService executorService;
+    private LinearLayout llOrders;
+    private TextView tvEmpty;
+    private ExecutorService executor;
 
     @Nullable
     @Override
     public View onCreateView(
             @NonNull LayoutInflater inflater,
             @Nullable ViewGroup container,
-            @Nullable Bundle savedInstanceState) {
-
+            @Nullable Bundle savedInstanceState
+    ) {
         View view = inflater.inflate(
-                R.layout.fragment_student_orders,
-                container,
-                false
-        );
+                R.layout.fragment_student_orders, container, false);
 
-        initializeViews(view);
-        setupRecyclerViews();
+        llOrders = view.findViewById(R.id.llOrdersContainer);
+        tvEmpty = view.findViewById(R.id.tvOrdersEmpty);
+        executor = Executors.newSingleThreadExecutor();
 
         return view;
     }
 
-    private void initializeViews(View view) {
-
-        rvCurrentOrders = view.findViewById(
-                R.id.rvCurrentOrders);
-
-        rvPreviousOrders = view.findViewById(
-                R.id.rvPreviousOrders);
-
-        tvNoCurrentOrders = view.findViewById(
-                R.id.tvNoCurrentOrders);
-
-        tvNoPreviousOrders = view.findViewById(
-                R.id.tvNoPreviousOrders);
-
-        progressOrders = view.findViewById(
-                R.id.progressOrders);
-    }
-
-    private void setupRecyclerViews() {
-
-        currentAdapter = new OrderAdapter();
-        previousAdapter = new OrderAdapter();
-
-        rvCurrentOrders.setLayoutManager(
-                new LinearLayoutManager(requireContext()));
-
-        rvPreviousOrders.setLayoutManager(
-                new LinearLayoutManager(requireContext()));
-
-        rvCurrentOrders.setAdapter(currentAdapter);
-        rvPreviousOrders.setAdapter(previousAdapter);
-
-        rvCurrentOrders.setNestedScrollingEnabled(false);
-        rvPreviousOrders.setNestedScrollingEnabled(false);
-    }
-
-    private void setupOrderController() {
-
-        SharedPreferences preferences =
-                requireContext().getSharedPreferences(
-                        "ECanteenSession",
-                        android.content.Context.MODE_PRIVATE
-                );
-
-        String studentId = preferences.getString(
-                "USER_ID", null);
-
-        String accessToken = preferences.getString(
-                "ACCESS_TOKEN", null);
-
-        android.util.Log.d("OrderSession",
-                "Student ID exists: " + (studentId != null));
-
-        android.util.Log.d("OrderSession",
-                "Access token exists: "
-                        + (accessToken != null
-                        && !accessToken.isEmpty()));
-
-        if (studentId == null || accessToken == null) {
-
-            progressOrders.setVisibility(View.GONE);
-
-            Toast.makeText(
-                    requireContext(),
-                    "Please log in again to view your orders.",
-                    Toast.LENGTH_LONG
-            ).show();
-
-            return;
-        }
-
-        orderController = new OrderController(
-                studentId,
-                accessToken
-        );
-
-        orderController.addObserver(this);
-
-        executorService = Executors.newSingleThreadExecutor();
-    }
-
+    // Reload every time the screen comes back (e.g. after uploading a
+    // screenshot, or when staff may have changed the status).
     @Override
     public void onResume() {
         super.onResume();
-
-        if (orderController == null) {
-            setupOrderController();
-        }
-
-        if (orderController != null
-                && executorService != null
-                && !executorService.isShutdown()) {
-
-            loadOrders();
-        }
+        loadOrders();
     }
 
     private void loadOrders() {
 
-        progressOrders.setVisibility(View.VISIBLE);
+        if (executor == null || executor.isShutdown()) {
+            return;
+        }
 
-        tvNoCurrentOrders.setVisibility(View.GONE);
-        tvNoPreviousOrders.setVisibility(View.GONE);
+        SharedPreferences prefs = requireActivity().getSharedPreferences(
+                "ECanteenSession", Context.MODE_PRIVATE);
 
-        executorService.execute(() -> {
+        String studentId = prefs.getString("USER_ID", null);
+        String token = prefs.getString("ACCESS_TOKEN", null);
 
+        if (studentId == null || token == null) {
+            tvEmpty.setText("Please log in again.");
+            return;
+        }
+
+        executor.execute(() -> {
             try {
-                orderController.loadOrders();
+                List<OrderSummary> orders =
+                        new OrderRepository(token).getStudentOrders(studentId);
+
+                runOnUi(() -> showOrders(orders));
 
             } catch (Exception e) {
-                android.util.Log.e(
-                        "OrderHistory",
-                        "Failed to load student orders",
-                        e
-                );
+                runOnUi(() -> tvEmpty.setText(
+                        "Could not load your orders.\n"
+                                + OrderRepository.friendlyError(e)));
             }
         });
     }
 
-    @Override
-    public void onOrdersLoaded(List<Order> orders) {
+    private void showOrders(List<OrderSummary> orders) {
 
-        if (!isAdded() || getView() == null) {
+        llOrders.removeAllViews();
+
+        if (orders.isEmpty()) {
+            tvEmpty.setVisibility(View.VISIBLE);
+            tvEmpty.setText("You have no orders yet.");
             return;
         }
 
-        progressOrders.setVisibility(View.GONE);
+        tvEmpty.setVisibility(View.GONE);
 
-        List<Order> currentOrders = new ArrayList<>();
-        List<Order> previousOrders = new ArrayList<>();
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
 
-        for (Order order : orders) {
+        for (OrderSummary order : orders) {
+            View row = inflater.inflate(
+                    R.layout.item_student_order, llOrders, false);
 
-            OrderStatus status = order.getOrderStatus();
-
-            if (status == OrderStatus.Completed
-                    || status == OrderStatus.Cancelled) {
-
-                previousOrders.add(order);
-
-            } else {
-                currentOrders.add(order);
-            }
+            bindRow(row, order);
+            llOrders.addView(row);
         }
-
-        // Update current orders
-        currentAdapter.setOrders(currentOrders);
-
-        // Update previous orders
-        previousAdapter.setOrders(previousOrders);
-
-        // Show empty messages when needed
-        tvNoCurrentOrders.setVisibility(
-                currentOrders.isEmpty()
-                        ? View.VISIBLE
-                        : View.GONE
-        );
-
-        tvNoPreviousOrders.setVisibility(
-                previousOrders.isEmpty()
-                        ? View.VISIBLE
-                        : View.GONE
-        );
     }
 
-    @Override
-    public void onOrderError(String message) {
+    private void bindRow(View row, OrderSummary o) {
 
-        if (!isAdded() || getView() == null) {
-            return;
+        ((TextView) row.findViewById(R.id.tvOrderNumber))
+                .setText("Order #" + o.orderNumber);
+        ((TextView) row.findViewById(R.id.tvOrderDate))
+                .setText(OrderUi.shortDate(o.createdAt));
+        ((TextView) row.findViewById(R.id.tvOrderStatus))
+                .setText(OrderUi.orderStatusLabel(o.orderStatus));
+        ((TextView) row.findViewById(R.id.tvOrderItems))
+                .setText(o.itemsText);
+        ((TextView) row.findViewById(R.id.tvOrderTotal))
+                .setText("Total: " + OrderUi.money(o.totalAmount));
+
+        TextView tvPayment = row.findViewById(R.id.tvPaymentStatus);
+        TextView tvRemarks = row.findViewById(R.id.tvPaymentRemarks);
+        Button btnUpload = row.findViewById(R.id.btnUploadPayment);
+
+        boolean cancelled = "Cancelled".equals(o.orderStatus);
+
+        tvRemarks.setVisibility(View.GONE);
+        btnUpload.setVisibility(View.GONE);
+
+        if (o.paymentStatus == PaymentStatus.Verified) {
+
+            tvPayment.setText("Payment: Verified");
+            tvPayment.setTextColor(requireContext().getColor(R.color.success));
+
+        } else if (o.paymentStatus == PaymentStatus.Rejected) {
+
+            tvPayment.setText("Payment: Rejected by staff");
+            tvPayment.setTextColor(requireContext().getColor(R.color.error));
+
+            if (o.remarks != null && !o.remarks.isEmpty()) {
+                tvRemarks.setText("Reason: " + o.remarks);
+                tvRemarks.setVisibility(View.VISIBLE);
+            }
+
+            if (!cancelled) {
+                showUploadButton(btnUpload, o, "Upload new screenshot");
+            }
+
+        } else if (!o.hasReceipt()) {
+
+            tvPayment.setText("Payment: Not submitted yet");
+            tvPayment.setTextColor(requireContext().getColor(R.color.warning));
+
+            if (!cancelled) {
+                showUploadButton(btnUpload, o, "Upload payment screenshot");
+            }
+
+        } else {
+
+            tvPayment.setText("Payment: Submitted, awaiting staff verification");
+            tvPayment.setTextColor(requireContext().getColor(R.color.warning));
         }
+    }
 
-        progressOrders.setVisibility(View.GONE);
+    private void showUploadButton(Button button, OrderSummary o, String text) {
 
-        Toast.makeText(
-                requireContext(),
-                "Unable to load orders: " + message,
-                Toast.LENGTH_LONG
-        ).show();
+        button.setText(text);
+        button.setVisibility(View.VISIBLE);
 
-        if (currentAdapter.getItemCount() == 0) {
-            tvNoCurrentOrders.setVisibility(View.VISIBLE);
-        }
+        button.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    requireContext(), PaymentReceiptActivity.class);
 
-        if (previousAdapter.getItemCount() == 0) {
-            tvNoPreviousOrders.setVisibility(View.VISIBLE);
+            intent.putExtra(
+                    PaymentReceiptActivity.EXTRA_ORDER_ID, o.orderId);
+
+            startActivity(intent);
+        });
+    }
+
+    private void runOnUi(Runnable action) {
+
+        if (isAdded() && getActivity() != null) {
+            getActivity().runOnUiThread(() -> {
+                if (isAdded() && llOrders != null) {
+                    action.run();
+                }
+            });
         }
     }
 
     @Override
     public void onDestroyView() {
-
-        if (orderController != null) {
-            orderController.removeObserver(this);
-        }
-
-        if (executorService != null) {
-            executorService.shutdownNow();
-            executorService = null;
-        }
-
-        orderController = null;
-
-        rvCurrentOrders = null;
-        rvPreviousOrders = null;
-
         super.onDestroyView();
+
+        if (executor != null) {
+            executor.shutdownNow();
+            executor = null;
+        }
+
+        llOrders = null;
+        tvEmpty = null;
     }
 }
