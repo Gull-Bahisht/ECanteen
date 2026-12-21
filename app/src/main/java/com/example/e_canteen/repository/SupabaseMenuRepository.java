@@ -37,11 +37,13 @@ public class SupabaseMenuRepository implements MenuRepository {
 
             JSONObject object = response.getJSONObject(i);
 
-            categories.add(new FoodCategory(
+            FoodCategory category = new FoodCategory(
                     object.getString("category_id"),
                     object.getString("category_name"),
                     object.optString("description", "")
-            ));
+            );
+
+            categories.add(category);
         }
 
         return categories;
@@ -57,28 +59,8 @@ public class SupabaseMenuRepository implements MenuRepository {
                         + "&is_available=eq.true"
                         + "&order=item_name.asc";
 
-        return parseFoodItems(
-                SupabaseClient.getArray(endpoint, accessToken)
-        );
-    }
-
-    // Staff can see available AND unavailable items.
-    @Override
-    public List<FoodItem> getAllFoodItems() throws Exception {
-
-        String endpoint =
-                "/rest/v1/food_items"
-                        + "?select=item_id,category_id,item_name,description,"
-                        + "price,preparation_time,image_url,is_available"
-                        + "&order=item_name.asc";
-
-        return parseFoodItems(
-                SupabaseClient.getArray(endpoint, accessToken)
-        );
-    }
-
-    private List<FoodItem> parseFoodItems(JSONArray response)
-            throws Exception {
+        JSONArray response =
+                SupabaseClient.getArray(endpoint, accessToken);
 
         List<FoodItem> foodItems = new ArrayList<>();
 
@@ -94,7 +76,7 @@ public class SupabaseMenuRepository implements MenuRepository {
                     ? null
                     : object.getString("image_url");
 
-            FoodItem item = new FoodItem(
+            FoodItem foodItem = new FoodItem(
                     object.getString("item_id"),
                     categoryId,
                     object.getString("item_name"),
@@ -105,70 +87,9 @@ public class SupabaseMenuRepository implements MenuRepository {
                     object.getBoolean("is_available")
             );
 
-            foodItems.add(item);
+            foodItems.add(foodItem);
         }
 
         return foodItems;
-    }
-
-    // Add a food item.
-    @Override
-    public void addFoodItem(JSONObject foodItem) throws Exception {
-
-        SupabaseClient.requestArray(
-                "/rest/v1/food_items",
-                "POST",
-                foodItem,
-                accessToken,
-                "return=representation"
-        );
-    }
-
-    // Update an existing food item.
-    @Override
-    public void updateFoodItem(
-            String itemId,
-            JSONObject foodItem
-    ) throws Exception {
-
-        String endpoint =
-                "/rest/v1/food_items?item_id=eq." + itemId;
-
-        SupabaseClient.requestArray(
-                endpoint,
-                "PATCH",
-                foodItem,
-                accessToken,
-                "return=representation"
-        );
-    }
-
-    // Delete a food item.
-    @Override
-    public void deleteFoodItem(String itemId) throws Exception {
-
-        String endpoint =
-                "/rest/v1/food_items?item_id=eq." + itemId;
-
-        SupabaseClient.requestArray(
-                endpoint,
-                "DELETE",
-                null,
-                accessToken,
-                "return=minimal"
-        );
-    }
-
-    // Add a category.
-    @Override
-    public void addCategory(JSONObject category) throws Exception {
-
-        SupabaseClient.requestArray(
-                "/rest/v1/food_categories",
-                "POST",
-                category,
-                accessToken,
-                "return=representation"
-        );
     }
 }

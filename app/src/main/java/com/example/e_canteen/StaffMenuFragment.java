@@ -1,67 +1,56 @@
-
 package com.example.e_canteen;
 
+import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ProgressBar;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.content.Intent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.e_canteen.model.FoodCategory;
 import com.example.e_canteen.model.FoodItem;
-import com.example.e_canteen.repository.SupabaseMenuRepository;
-
-import org.json.JSONObject;
+import com.example.e_canteen.repository.StaffMenuRepository;
+import com.example.e_canteen.util.OrderUi;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/** Staff menu: add, edit, hide and delete food items and categories. */
 public class StaffMenuFragment extends Fragment {
 
-    private EditText etSearch, etNewCategory;
-    private Button btnAddFoodItem, btnAddCategory;
+    private final List<FoodCategory> categories = new ArrayList<>();
+    private final List<FoodItem> items = new ArrayList<>();
 
-    private TextView tvItemCount, tvEmpty, tvManageCategories;
-    private TextView filterAll, filterMeals, filterSnacks, filterDrinks;
+    // null = all categories
+    private String selectedCategoryId = null;
+    private String searchText = "";
 
-    private ProgressBar progressBar;
-    private RecyclerView rvFoodItems;
-
-    private StaffFoodAdapter adapter;
-
-    private SupabaseMenuRepository repository;
+    private LinearLayout llFilters;
+    private LinearLayout llManageCategories;
+    private LinearLayout llItems;
+    private TextView tvCount;
+    private EditText etSearch;
+    private EditText etNewCategory;
 
     private ExecutorService executor;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-
-    private final List<FoodItem> allFoodItems = new ArrayList<>();
-    private final List<FoodCategory> categories = new ArrayList<>();
-
-    private final Map<String, String> categoryNames = new HashMap<>();
-
-    private String accessToken;
-    private String selectedCategory = "all";
-    private String searchQuery = "";
+    private StaffMenuRepository repository;
 
     @Nullable
     @Override
@@ -70,557 +59,444 @@ public class StaffMenuFragment extends Fragment {
             @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState
     ) {
-
         View view = inflater.inflate(
-                R.layout.fragment_staff_menu,
-                container,
-                false
-        );
+                R.layout.fragment_staff_menu, container, false);
 
-        executor = Executors.newSingleThreadExecutor();
-
-        initializeViews(view);
-        initializeSession();
-        setupRecyclerView();
-        setupSearch();
-        setupCategoryFilters();
-        setupButtons();
-
-        if (accessToken != null && !accessToken.isEmpty()) {
-            repository = new SupabaseMenuRepository(accessToken);
-            loadMenuData();
-        } else {
-            Toast.makeText(
-                    requireContext(),
-                    "Please log in again.",
-                    Toast.LENGTH_LONG
-            ).show();
-        }
-
-        return view;
-    }
-
-    private void initializeViews(View view) {
-
+        llFilters = view.findViewById(R.id.llMenuCategoryFilters);
+        llManageCategories = view.findViewById(R.id.llManageCategories);
+        llItems = view.findViewById(R.id.llMenuItems);
+        tvCount = view.findViewById(R.id.tvMenuItemCount);
         etSearch = view.findViewById(R.id.etMenuItemSearch);
         etNewCategory = view.findViewById(R.id.etNewCategory);
 
-        btnAddFoodItem = view.findViewById(R.id.btnAddFoodItem);
-        btnAddCategory = view.findViewById(R.id.btnAddCategory);
+        executor = Executors.newSingleThreadExecutor();
 
-        tvItemCount = view.findViewById(R.id.tvMenuItemCount);
-        tvEmpty = view.findViewById(R.id.tvStaffMenuEmpty);
-        tvManageCategories = view.findViewById(R.id.tvManageCategories);
+        SharedPreferences prefs = requireActivity().getSharedPreferences(
+                "ECanteenSession", Context.MODE_PRIVATE);
 
-        filterAll = view.findViewById(R.id.filterAllMenu);
-        filterMeals = view.findViewById(R.id.filterMealsMenu);
-        filterSnacks = view.findViewById(R.id.filterSnacksMenu);
-        filterDrinks = view.findViewById(R.id.filterDrinksMenu);
+        String token = prefs.getString("ACCESS_TOKEN", null);
 
-        progressBar = view.findViewById(R.id.progressStaffMenu);
-        rvFoodItems = view.findViewById(R.id.rvStaffFoodItems);
-    }
+        if (token != null) {
+            repository = new StaffMenuRepository(token);
+        }
 
-    private void initializeSession() {
+        view.findViewById(R.id.btnAddFoodItem).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(),
+                        AddEditFoodItemActivity.class)));
 
-        SharedPreferences preferences =
-                requireContext().getSharedPreferences(
-                        "ECanteenSession",
-                        android.content.Context.MODE_PRIVATE
-                );
-
-        accessToken = preferences.getString("ACCESS_TOKEN", null);
-    }
-
-    private void setupRecyclerView() {
-
-        adapter = new StaffFoodAdapter(
-                categoryNames,
-                new StaffFoodAdapter.StaffFoodListener() {
-
-                    @Override
-                    public void onEdit(FoodItem item) {
-
-                        Intent intent = new Intent(
-                                requireContext(),
-                                AddEditFoodItemActivity.class
-                        );
-
-                        intent.putExtra("item_id", item.getItemId());
-                        intent.putExtra("category_id", item.getCategoryId());
-                        intent.putExtra("item_name", item.getItemName());
-                        intent.putExtra("description", item.getDescription());
-                        intent.putExtra("price", item.getPrice().toPlainString());
-                        intent.putExtra("preparation_time",
-                                String.valueOf(item.getPreparationTime()));
-                        intent.putExtra("image_url", item.getImageUrl());
-                        intent.putExtra("is_available", item.isAvailable());
-
-                        startActivity(intent);
-                    }
-
-                    @Override
-                    public void onDelete(FoodItem item) {
-                        confirmDelete(item);
-                    }
-
-                    @Override
-                    public void onAvailabilityChanged(
-                            FoodItem item,
-                            boolean available
-                    ) {
-                        updateAvailability(item, available);
-                    }
-                }
-        );
-
-        rvFoodItems.setLayoutManager(
-                new LinearLayoutManager(requireContext())
-        );
-
-        rvFoodItems.setAdapter(adapter);
-
-        rvFoodItems.setNestedScrollingEnabled(false);
-    }
-
-    private void setupSearch() {
+        view.findViewById(R.id.btnAddCategory)
+                .setOnClickListener(v -> addCategory());
 
         etSearch.addTextChangedListener(new TextWatcher() {
-
             @Override
             public void beforeTextChanged(
-                    CharSequence s,
-                    int start,
-                    int count,
-                    int after
-            ) {
+                    CharSequence s, int start, int count, int after) {
             }
 
             @Override
             public void onTextChanged(
-                    CharSequence s,
-                    int start,
-                    int before,
-                    int count
-            ) {
-                searchQuery = s.toString().trim();
-                applyFilters();
+                    CharSequence s, int start, int before, int count) {
+                searchText = s.toString().trim().toLowerCase(Locale.ROOT);
+                renderItems();
             }
 
             @Override
             public void afterTextChanged(Editable s) {
             }
         });
+
+        return view;
     }
 
-    private void setupCategoryFilters() {
-
-        filterAll.setOnClickListener(v -> selectCategory("all"));
-
-        filterMeals.setOnClickListener(v -> selectCategory("Meals"));
-
-        filterSnacks.setOnClickListener(v -> selectCategory("Snacks"));
-
-        filterDrinks.setOnClickListener(v -> selectCategory("Drinks"));
+    // Reload when coming back from the add / edit screen.
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadAll();
     }
 
-    private void selectCategory(String category) {
+    // ------------------------------------------------------------------
+    // Loading
+    // ------------------------------------------------------------------
 
-        selectedCategory = category;
+    private void loadAll() {
 
-        updateFilterAppearance();
-        applyFilters();
-    }
-
-    private void updateFilterAppearance() {
-
-        TextView[] filters = {
-                filterAll,
-                filterMeals,
-                filterSnacks,
-                filterDrinks
-        };
-
-        String[] names = {
-                "all",
-                "Meals",
-                "Snacks",
-                "Drinks"
-        };
-
-        for (int i = 0; i < filters.length; i++) {
-
-            boolean selected = names[i].equalsIgnoreCase(selectedCategory);
-
-            filters[i].setBackgroundResource(
-                    selected
-                            ? R.drawable.bg_header_gradient
-                            : R.drawable.bg_card
-            );
-
-            filters[i].setTextColor(
-                    requireContext().getColor(
-                            selected
-                                    ? R.color.white
-                                    : R.color.dark_text
-                    )
-            );
-        }
-    }
-
-    private void setupButtons() {
-
-        btnAddFoodItem.setOnClickListener(v -> {
-
-            Intent intent = new Intent(
-                    requireContext(),
-                    AddEditFoodItemActivity.class
-            );
-
-            startActivity(intent);
-        });
-        btnAddCategory.setOnClickListener(v -> addCategory());
-    }
-
-    private void loadMenuData() {
-
-        if (executor == null || executor.isShutdown()) {
+        if (repository == null || executor == null
+                || executor.isShutdown()) {
+            toast("Please log in again.");
             return;
         }
 
-        progressBar.setVisibility(View.VISIBLE);
-        tvEmpty.setVisibility(View.GONE);
-
         executor.execute(() -> {
-
             try {
+                List<FoodCategory> cats = repository.getCategories();
+                List<FoodItem> all = repository.getAllItems();
 
-                List<FoodCategory> loadedCategories =
-                        repository.getCategories();
-
-                List<FoodItem> loadedItems =
-                        repository.getAllFoodItems();
-
-                mainHandler.post(() -> {
-
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-
+                runOnUi(() -> {
                     categories.clear();
-                    categories.addAll(loadedCategories);
+                    categories.addAll(cats);
+                    items.clear();
+                    items.addAll(all);
 
-                    categoryNames.clear();
-
-                    for (FoodCategory category : categories) {
-
-                        categoryNames.put(
-                                category.getCategoryId(),
-                                category.getCategoryName()
-                        );
+                    // The selected category may have been deleted.
+                    if (selectedCategoryId != null
+                            && findCategory(selectedCategoryId) == null) {
+                        selectedCategoryId = null;
                     }
 
-                    allFoodItems.clear();
-                    allFoodItems.addAll(loadedItems);
-
-                    adapter.setFoodItems(allFoodItems);
-
-                    displayCategories();
-                    applyFilters();
-
-                    progressBar.setVisibility(View.GONE);
-
+                    renderAll();
                 });
 
             } catch (Exception e) {
-
-                mainHandler.post(() -> {
-
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-
-                    progressBar.setVisibility(View.GONE);
-
-                    Toast.makeText(
-                            requireContext(),
-                            "Could not load menu: " + e.getMessage(),
-                            Toast.LENGTH_LONG
-                    ).show();
-
-                });
+                android.util.Log.e("MENU_ERROR", "Failed to load menu", e);
+                runOnUi(() -> toast("Could not load the menu. "
+                        + StaffMenuRepository.friendlyError(e)));
             }
         });
     }
 
-    private void displayCategories() {
+    // ------------------------------------------------------------------
+    // Rendering
+    // ------------------------------------------------------------------
 
-        StringBuilder names = new StringBuilder();
+    private void renderAll() {
+        renderFilters();
+        renderCategoryList();
+        renderItems();
+    }
 
-        for (FoodCategory category : categories) {
+    private void renderFilters() {
 
-            if (names.length() > 0) {
-                names.append("     •     ");
-            }
+        llFilters.removeAllViews();
 
-            names.append(category.getCategoryName());
-        }
+        addFilterChip("All Items", null);
 
-        if (names.length() == 0) {
-            tvManageCategories.setText("No categories found.");
-        } else {
-            tvManageCategories.setText(names.toString());
+        for (FoodCategory c : categories) {
+            addFilterChip(c.getCategoryName(), c.getCategoryId());
         }
     }
 
-    private void applyFilters() {
+    private void addFilterChip(String label, @Nullable String categoryId) {
 
-        List<FoodItem> filteredItems = new ArrayList<>();
+        boolean active = java.util.Objects.equals(
+                categoryId, selectedCategoryId);
 
-        for (FoodItem item : allFoodItems) {
+        TextView chip = new TextView(requireContext());
+        chip.setText(label);
+        chip.setGravity(android.view.Gravity.CENTER);
+        chip.setTextSize(13);
+        chip.setPadding(dp(20), 0, dp(20), 0);
+        chip.setBackgroundResource(active
+                ? R.drawable.bg_header_gradient
+                : R.drawable.bg_card);
+        chip.setTextColor(requireContext().getColor(active
+                ? R.color.white : R.color.dark_text));
 
-            String itemName = item.getItemName() == null
-                    ? ""
-                    : item.getItemName().toLowerCase();
-
-            String categoryName = categoryNames.get(item.getCategoryId());
-
-            if (categoryName == null) {
-                categoryName = "";
-            }
-
-            boolean matchesSearch =
-                    itemName.contains(searchQuery.toLowerCase());
-
-            boolean matchesCategory =
-                    selectedCategory.equalsIgnoreCase("all")
-                            || categoryName.equalsIgnoreCase(selectedCategory);
-
-            if (matchesSearch && matchesCategory) {
-                filteredItems.add(item);
-            }
+        if (active) {
+            chip.setTypeface(null, android.graphics.Typeface.BOLD);
         }
 
-        adapter.setFoodItems(filteredItems);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
+        lp.setMarginEnd(dp(9));
 
-        tvItemCount.setText(
-                "Menu Items (" + filteredItems.size() + ")"
-        );
+        chip.setOnClickListener(v -> {
+            selectedCategoryId = categoryId;
+            renderFilters();
+            renderItems();
+        });
 
-        tvEmpty.setVisibility(
-                filteredItems.isEmpty() ? View.VISIBLE : View.GONE
-        );
+        llFilters.addView(chip, lp);
+    }
+
+    private void renderCategoryList() {
+
+        llManageCategories.removeAllViews();
+
+        if (categories.isEmpty()) {
+            TextView empty = new TextView(requireContext());
+            empty.setText("No categories yet. Add one above.");
+            empty.setTextColor(requireContext()
+                    .getColor(R.color.secondary_text));
+            empty.setTextSize(13);
+            empty.setPadding(0, dp(6), 0, 0);
+            llManageCategories.addView(empty);
+            return;
+        }
+
+        for (FoodCategory c : categories) {
+
+            LinearLayout row = new LinearLayout(requireContext());
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+            TextView name = new TextView(requireContext());
+            name.setText(c.getCategoryName() + "  (" + countIn(c) + ")");
+            name.setTextColor(requireContext().getColor(R.color.fresh_green));
+            name.setTextSize(14);
+
+            TextView delete = new TextView(requireContext());
+            delete.setText("Delete");
+            delete.setTextColor(requireContext().getColor(R.color.error));
+            delete.setTextSize(13);
+            delete.setTypeface(null, android.graphics.Typeface.BOLD);
+            delete.setGravity(android.view.Gravity.CENTER);
+            delete.setPadding(dp(12), 0, 0, 0);
+            delete.setOnClickListener(v -> confirmDeleteCategory(c));
+
+            row.addView(name, new LinearLayout.LayoutParams(
+                    0, dp(44), 1f));
+            row.addView(delete, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+
+            llManageCategories.addView(row);
+        }
+    }
+
+    private void renderItems() {
+
+        if (llItems == null) {
+            return;
+        }
+
+        llItems.removeAllViews();
+
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        int shown = 0;
+
+        for (FoodItem item : items) {
+
+            if (selectedCategoryId != null
+                    && !selectedCategoryId.equals(item.getCategoryId())) {
+                continue;
+            }
+
+            if (!searchText.isEmpty()
+                    && !item.getItemName().toLowerCase(Locale.ROOT)
+                    .contains(searchText)) {
+                continue;
+            }
+
+            View row = inflater.inflate(
+                    R.layout.item_staff_menu, llItems, false);
+
+            bindItem(row, item);
+            llItems.addView(row);
+            shown++;
+        }
+
+        tvCount.setText("Menu Items (" + shown + ")");
+
+        if (shown == 0) {
+            TextView empty = new TextView(requireContext());
+            empty.setText(items.isEmpty()
+                    ? "No food items yet. Tap \"Add New Food Item\"."
+                    : "No items match.");
+            empty.setGravity(android.view.Gravity.CENTER);
+            empty.setTextColor(requireContext()
+                    .getColor(R.color.secondary_text));
+            empty.setPadding(0, dp(10), 0, dp(20));
+            llItems.addView(empty);
+        }
+    }
+
+    private void bindItem(View row, FoodItem item) {
+
+        ((TextView) row.findViewById(R.id.tvMenuItemName))
+                .setText(item.getItemName());
+
+        FoodCategory cat = findCategory(item.getCategoryId());
+        ((TextView) row.findViewById(R.id.tvMenuItemCategory))
+                .setText((cat == null ? "No category" : cat.getCategoryName())
+                        + "  •  " + item.getPreparationTime() + " min");
+
+        ((TextView) row.findViewById(R.id.tvMenuItemPrice))
+                .setText(OrderUi.money(item.getPrice()));
+
+        TextView tvAvail = row.findViewById(R.id.tvMenuItemAvailability);
+        tvAvail.setText(item.isAvailable() ? "● Available" : "● Unavailable");
+        tvAvail.setTextColor(requireContext().getColor(item.isAvailable()
+                ? R.color.success : R.color.error));
+
+        ImageView iv = row.findViewById(R.id.ivMenuItemImage);
+        String url = item.getImageUrl();
+
+        if (url != null && !url.trim().isEmpty()) {
+            Glide.with(this).load(url.trim()).into(iv);
+        } else {
+            iv.setImageDrawable(null);
+        }
+
+        TextView toggle = row.findViewById(R.id.btnToggleMenuItem);
+        toggle.setText(item.isAvailable()
+                ? "Mark unavailable" : "Mark available");
+        toggle.setOnClickListener(v -> setAvailability(item));
+
+        row.findViewById(R.id.btnEditMenuItem)
+                .setOnClickListener(v -> openEditor(item));
+
+        row.findViewById(R.id.btnDeleteMenuItem)
+                .setOnClickListener(v -> confirmDeleteItem(item));
+    }
+
+    // ------------------------------------------------------------------
+    // Actions
+    // ------------------------------------------------------------------
+
+    private void openEditor(FoodItem item) {
+
+        Intent intent = new Intent(requireContext(),
+                AddEditFoodItemActivity.class);
+
+        intent.putExtra(AddEditFoodItemActivity.EXTRA_ITEM_ID,
+                item.getItemId());
+        intent.putExtra(AddEditFoodItemActivity.EXTRA_NAME,
+                item.getItemName());
+        intent.putExtra(AddEditFoodItemActivity.EXTRA_CATEGORY_ID,
+                item.getCategoryId());
+        intent.putExtra(AddEditFoodItemActivity.EXTRA_DESCRIPTION,
+                item.getDescription());
+        intent.putExtra(AddEditFoodItemActivity.EXTRA_PRICE,
+                item.getPrice().stripTrailingZeros().toPlainString());
+        intent.putExtra(AddEditFoodItemActivity.EXTRA_PREP_TIME,
+                item.getPreparationTime());
+        intent.putExtra(AddEditFoodItemActivity.EXTRA_IMAGE_URL,
+                item.getImageUrl());
+        intent.putExtra(AddEditFoodItemActivity.EXTRA_AVAILABLE,
+                item.isAvailable());
+
+        startActivity(intent);
+    }
+
+    private void setAvailability(FoodItem item) {
+
+        boolean newValue = !item.isAvailable();
+
+        runAction(() -> repository.setAvailability(
+                        item.getItemId(), newValue),
+                item.getItemName() + (newValue
+                        ? " is now available." : " is now unavailable."));
+    }
+
+    private void confirmDeleteItem(FoodItem item) {
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Delete item")
+                .setMessage("Delete \"" + item.getItemName() + "\" from the "
+                        + "menu? It will also be removed from students' "
+                        + "carts. Past orders are kept.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (d, w) -> runAction(
+                        () -> repository.deleteItem(item.getItemId()),
+                        "\"" + item.getItemName() + "\" deleted."))
+                .show();
     }
 
     private void addCategory() {
 
-        String categoryName = etNewCategory.getText()
-                .toString()
-                .trim();
+        String name = etNewCategory.getText().toString().trim();
 
-        if (categoryName.isEmpty()) {
-
+        if (name.isEmpty()) {
             etNewCategory.setError("Enter a category name");
             return;
         }
 
-        for (FoodCategory category : categories) {
+        runAction(() -> repository.addCategory(name),
+                "Category \"" + name + "\" added.");
 
-            if (category.getCategoryName()
-                    .equalsIgnoreCase(categoryName)) {
-
-                etNewCategory.setError("Category already exists");
-                return;
-            }
-        }
-
-        JSONObject body = new JSONObject();
-
-        try {
-
-            body.put("category_name", categoryName);
-            body.put("description", "");
-
-        } catch (Exception e) {
-            return;
-        }
-
-        btnAddCategory.setEnabled(false);
-
-        executor.execute(() -> {
-
-            try {
-
-                repository.addCategory(body);
-
-                mainHandler.post(() -> {
-
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-
-                    etNewCategory.setText("");
-                    btnAddCategory.setEnabled(true);
-
-                    Toast.makeText(
-                            requireContext(),
-                            "Category added successfully!",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
-                    loadMenuData();
-
-                });
-
-            } catch (Exception e) {
-
-                mainHandler.post(() -> {
-
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-
-                    btnAddCategory.setEnabled(true);
-
-                    Toast.makeText(
-                            requireContext(),
-                            "Could not add category: " + e.getMessage(),
-                            Toast.LENGTH_LONG
-                    ).show();
-
-                });
-            }
-        });
+        etNewCategory.setText("");
     }
 
-    private void updateAvailability(
-            FoodItem item,
-            boolean available
-    ) {
+    private void confirmDeleteCategory(FoodCategory category) {
 
-        JSONObject body = new JSONObject();
-
-        try {
-
-            body.put("is_available", available);
-
-        } catch (Exception e) {
-            return;
-        }
-
-        executor.execute(() -> {
-
-            try {
-
-                repository.updateFoodItem(item.getItemId(), body);
-
-                mainHandler.post(() -> {
-
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-
-                    item.setAvailable(available);
-
-                    Toast.makeText(
-                            requireContext(),
-                            available
-                                    ? "Item is now available."
-                                    : "Item is now unavailable.",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
-                    applyFilters();
-
-                });
-
-            } catch (Exception e) {
-
-                mainHandler.post(() -> {
-
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-
-                    Toast.makeText(
-                            requireContext(),
-                            "Could not update availability: " + e.getMessage(),
-                            Toast.LENGTH_LONG
-                    ).show();
-
-                    loadMenuData();
-
-                });
-            }
-        });
-    }
-
-    private void confirmDelete(FoodItem item) {
-
-        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Delete Food Item")
-                .setMessage(
-                        "Are you sure you want to delete "
-                                + item.getItemName() + "?"
-                )
-                .setNegativeButton("Cancel", (dialog, which) ->
-                        dialog.dismiss()
-                )
-                .setPositiveButton("Delete", (dialog, which) ->
-                        deleteFoodItem(item)
-                )
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Delete category")
+                .setMessage("Delete the category \""
+                        + category.getCategoryName() + "\"?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (d, w) -> runAction(
+                        () -> repository.deleteCategory(
+                                category.getCategoryId()),
+                        "Category deleted."))
                 .show();
     }
 
-    private void deleteFoodItem(FoodItem item) {
+    private interface Action {
+        void run() throws Exception;
+    }
+
+    /** Runs a change in the background, then reloads the list. */
+    private void runAction(Action action, String successMessage) {
+
+        if (repository == null || executor == null
+                || executor.isShutdown()) {
+            return;
+        }
 
         executor.execute(() -> {
-
             try {
+                action.run();
 
-                repository.deleteFoodItem(item.getItemId());
-
-                mainHandler.post(() -> {
-
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-
-                    Toast.makeText(
-                            requireContext(),
-                            "Food item deleted successfully.",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
-                    loadMenuData();
-
+                runOnUi(() -> {
+                    toast(successMessage);
+                    loadAll();
                 });
 
             } catch (Exception e) {
-
-                mainHandler.post(() -> {
-
-                    if (!isAdded() || getView() == null) {
-                        return;
-                    }
-
-                    Toast.makeText(
-                            requireContext(),
-                            "Could not delete item: " + e.getMessage(),
-                            Toast.LENGTH_LONG
-                    ).show();
-
-                });
+                android.util.Log.e("MENU_ERROR", "Menu action failed", e);
+                runOnUi(() -> toast(StaffMenuRepository.friendlyError(e)));
             }
         });
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
+    // ------------------------------------------------------------------
 
-        if (repository != null) {
-            loadMenuData();
+    @Nullable
+    private FoodCategory findCategory(@Nullable String id) {
+
+        if (id == null) {
+            return null;
+        }
+
+        for (FoodCategory c : categories) {
+            if (c.getCategoryId().equals(id)) {
+                return c;
+            }
+        }
+
+        return null;
+    }
+
+    private int countIn(FoodCategory c) {
+        int n = 0;
+        for (FoodItem i : items) {
+            if (c.getCategoryId().equals(i.getCategoryId())) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private int dp(int value) {
+        return Math.round(value
+                * getResources().getDisplayMetrics().density);
+    }
+
+    private void toast(String message) {
+        if (isAdded()) {
+            Toast.makeText(requireContext(), message,
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void runOnUi(Runnable action) {
+
+        if (isAdded() && getActivity() != null) {
+            getActivity().runOnUiThread(() -> {
+                if (isAdded() && llItems != null) {
+                    action.run();
+                }
+            });
         }
     }
 
@@ -633,6 +509,11 @@ public class StaffMenuFragment extends Fragment {
             executor = null;
         }
 
-        mainHandler.removeCallbacksAndMessages(null);
+        llFilters = null;
+        llManageCategories = null;
+        llItems = null;
+        tvCount = null;
+        etSearch = null;
+        etNewCategory = null;
     }
 }

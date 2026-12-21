@@ -138,7 +138,7 @@
             android:layout_marginTop="15dp"
             android:background="@drawable/bg_card"
             android:padding="15dp"
-            android:text="Payment Method: Cash on Pickup. Please pay at the canteen when collecting your order."
+            android:text="After placing your order, upload your payment receipt. Staff will verify your payment before your order is confirmed."
             android:textColor="@color/secondary_text"
             android:textSize="13sp"
             android:lineSpacingExtra="3dp" />

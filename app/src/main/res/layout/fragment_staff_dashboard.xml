@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:padding="18dp">
 
-        <!-- Welcome Header -->
+        <!-- Dashboard welcome header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -26,7 +26,8 @@
                 android:text="E-CANTEEN  •  STAFF"
                 android:textColor="#DDF3E8"
                 android:textSize="12sp"
-                android:textStyle="bold"/>
+                android:textStyle="bold"
+                android:letterSpacing="0.08"/>
 
             <TextView
                 android:id="@+id/tvStaffGreeting"
@@ -48,52 +49,23 @@
 
         </LinearLayout>
 
-        <!-- Orders Overview -->
+        <!-- Statistics heading -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Orders overview"
+            android:text="Today's overview"
             android:textColor="@color/text_primary"
             android:textSize="19sp"
             android:textStyle="bold"/>
 
-        <!-- Total Orders -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="100dp"
-            android:layout_marginTop="12dp"
-            android:padding="16dp"
-            android:orientation="vertical"
-            android:background="@drawable/bg_card">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Total Orders"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"/>
-
-            <TextView
-                android:id="@+id/tvTotalOrdersCount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="0"
-                android:textColor="@color/primary"
-                android:textSize="27sp"
-                android:textStyle="bold"/>
-
-        </LinearLayout>
-
-        <!-- Row 1: Pending and Preparing -->
+        <!-- Statistics row 1 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
-            <!-- Pending -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="105dp"
@@ -106,7 +78,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pending"
+                    android:text="To start"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp"/>
 
@@ -122,7 +94,6 @@
 
             </LinearLayout>
 
-            <!-- Preparing -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="105dp"
@@ -153,14 +124,13 @@
 
         </LinearLayout>
 
-        <!-- Row 2: Ready and Completed -->
+        <!-- Statistics row 2 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
-            <!-- Ready -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="105dp"
@@ -189,7 +159,6 @@
 
             </LinearLayout>
 
-            <!-- Completed -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="105dp"
@@ -220,64 +189,90 @@
 
         </LinearLayout>
 
-        <!-- Recent Orders -->
+        <!-- Upcoming orders -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="25dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Upcoming orders"
+                android:textColor="@color/text_primary"
+                android:textSize="19sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:id="@+id/tvViewAllOrders"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:gravity="center_vertical"
+                android:text="View all"
+                android:textColor="@color/primary"
+                android:textStyle="bold"
+                android:textSize="13sp"/>
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvUpcomingEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="Loading orders..."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"/>
+
+        <LinearLayout
+            android:id="@+id/llUpcomingOrders"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"/>
+
+        <!-- Daily popular items -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="26dp"
-            android:text="Recent Orders"
+            android:layout_marginTop="25dp"
+            android:text="Today's popular items"
             android:textColor="@color/text_primary"
             android:textSize="19sp"
             android:textStyle="bold"/>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="The latest orders received by your canteen"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"/>
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvDashboardRecentOrders"
+        <LinearLayout
+            android:id="@+id/llPopularItems"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:nestedScrollingEnabled="false"/>
-
-        <TextView
-            android:id="@+id/tvRecentOrdersEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:padding="18dp"
-            android:gravity="center"
-            android:text="No recent orders yet."
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp"
-            android:visibility="gone"/>
-
-        <!-- Loading -->
-        <ProgressBar
-            android:id="@+id/progressStaffDashboard"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginTop="24dp"
-            android:visibility="gone"/>
-
-        <TextView
-            android:id="@+id/tvDashboardMessage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center"
-            android:text=""
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp"/>
+            android:padding="16dp"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"/>
 
         <View
             android:layout_width="match_parent"
             android:layout_height="20dp"/>
+
+        <!-- Log out -->
+        <Button
+            android:id="@+id/btnStaffLogout"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="24dp"
+            android:backgroundTint="@color/error"
+            android:text="Log Out"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="18dp" />
 
     </LinearLayout>
 

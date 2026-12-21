@@ -53,6 +53,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation(libs.junit)
+    testImplementation("org.mockito:mockito-core:5.14.2")
 
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

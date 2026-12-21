@@ -3,28 +3,20 @@ package com.example.e_canteen.facade;
 
 import com.example.e_canteen.model.FoodCategory;
 import com.example.e_canteen.model.FoodItem;
-import com.example.e_canteen.model.Order;
-import com.example.e_canteen.model.OrderStatus;
-
 import com.example.e_canteen.repository.MenuRepository;
 import com.example.e_canteen.repository.SupabaseMenuRepository;
-import com.example.e_canteen.repository.OrderRepository;
-import com.example.e_canteen.repository.SupabaseOrderRepository;
 
 import java.util.List;
 
 public class SupabaseFacade {
 
     private final MenuRepository menuRepository;
-    private final OrderRepository orderRepository;
 
     public SupabaseFacade(String accessToken) {
 
-        menuRepository = new SupabaseMenuRepository(accessToken);
-        orderRepository = new SupabaseOrderRepository(accessToken);
+        this.menuRepository =
+                new SupabaseMenuRepository(accessToken);
     }
-
-    // MENU OPERATIONS
 
     public List<FoodCategory> getCategories() throws Exception {
         return menuRepository.getCategories();
@@ -32,27 +24,5 @@ public class SupabaseFacade {
 
     public List<FoodItem> getAvailableFoodItems() throws Exception {
         return menuRepository.getAvailableFoodItems();
-    }
-
-    // ORDER OPERATIONS
-
-    public List<Order> getStudentOrders(String studentId) throws Exception {
-        return orderRepository.getStudentOrders(studentId);
-    }
-
-    public List<Order> getAllOrders() throws Exception {
-        return orderRepository.getAllOrders();
-    }
-
-    public void updateOrderStatus(
-            String orderId, OrderStatus status) throws Exception {
-
-        orderRepository.updateOrderStatus(orderId, status);
-    }
-
-    // STAFF: Mark cash as collected
-
-    public void markOrderPaid(String orderId) throws Exception {
-        orderRepository.markOrderPaid(orderId);
     }
 }

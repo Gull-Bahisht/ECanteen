@@ -7,6 +7,7 @@ import java.util.List;
 
 public class Order {
 
+<<<<<<< HEAD
     private final String orderId;
     private final String orderNumber;
     private final String studentId;
@@ -17,13 +18,16 @@ public class Order {
     private PaymentStatus paymentStatus;
 
     private final List<OrderItem> orderItems;
-
-    private String orderDate;
-    private String pickupStartTime;
-    private String pickupEndTime;
-
-    // Cash collection tracking
-    private boolean paid;
+=======
+    private String orderId;
+    private String orderNumber;
+    private String studentId;
+    private String pickupSlotId;
+    private BigDecimal totalAmount;
+    private OrderStatus orderStatus;
+    private PaymentStatus paymentStatus;
+    private List<OrderItem> orderItems;
+>>>>>>> origin/main
 
     public Order(String orderId, String orderNumber,
                  String studentId, String pickupSlotId) {
@@ -37,9 +41,6 @@ public class Order {
         this.totalAmount = BigDecimal.ZERO;
         this.orderStatus = OrderStatus.PendingPayment;
         this.paymentStatus = PaymentStatus.Pending;
-
-        // New orders are unpaid by default
-        this.paid = false;
     }
 
     public String getOrderId() {
@@ -52,18 +53,6 @@ public class Order {
 
     public String getStudentId() {
         return studentId;
-    }
-
-    public String getOrderDate() {
-        return orderDate;
-    }
-
-    public String getPickupStartTime() {
-        return pickupStartTime;
-    }
-
-    public String getPickupEndTime() {
-        return pickupEndTime;
     }
 
     public String getPickupSlotId() {
@@ -84,16 +73,6 @@ public class Order {
 
     public List<OrderItem> getOrderItems() {
         return Collections.unmodifiableList(orderItems);
-    }
-
-    // Check whether cash has been collected
-    public boolean isPaid() {
-        return paid;
-    }
-
-    // Update cash collection status
-    public void setPaid(boolean paid) {
-        this.paid = paid;
     }
 
     public void addOrderItem(OrderItem item) {
@@ -156,6 +135,7 @@ public class Order {
 
         this.paymentStatus = paymentStatus;
     }
+<<<<<<< HEAD
 
     public void setOrderDetails(
             String orderDate,
@@ -186,3 +166,6 @@ public class Order {
         }
     }
 }
+=======
+}
+>>>>>>> origin/main
