@@ -23,11 +23,11 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:letterSpacing="0.1"
                 android:text="MY ACCOUNT"
                 android:textColor="#D9F1E8"
                 android:textSize="12sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1" />
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvStudentAvatar"
@@ -175,15 +175,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/border" />
-
-<!--            <TextView-->
-<!--                android:id="@+id/btnStudentOrderHistory"-->
-<!--                android:layout_width="match_parent"-->
-<!--                android:layout_height="52dp"-->
-<!--                android:gravity="center_vertical"-->
-<!--                android:text="Order History                         ›"-->
-<!--                android:textColor="@color/dark_text"-->
-<!--                android:textSize="14sp" />-->
         </LinearLayout>
 
         <Button
