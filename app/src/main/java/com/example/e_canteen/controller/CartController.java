@@ -56,19 +56,14 @@ public class CartController {
         return cartRepository.getCart(studentId);
     }
 
-    // Add a food item.
+    // Add a food item. One request returns the updated cart.
     public Cart addItem(
             FoodItem foodItem,
             int quantity
     ) throws Exception {
 
-        cartRepository.addItem(
-                studentId,
-                foodItem,
-                quantity
-        );
-
-        return refreshCart();
+        return publish(cartRepository.addItem(
+                studentId, foodItem, quantity));
     }
 
     // Change item quantity.
@@ -83,30 +78,18 @@ public class CartController {
             );
         }
 
-        cartRepository.updateQuantity(
-                studentId,
-                itemId,
-                quantity
-        );
-
-        return refreshCart();
+        return publish(cartRepository.updateQuantity(
+                studentId, itemId, quantity));
     }
 
     // Remove a food item.
     public Cart removeItem(String itemId) throws Exception {
 
-        cartRepository.removeItem(
-                studentId,
-                itemId
-        );
-
-        return refreshCart();
+        return publish(cartRepository.removeItem(studentId, itemId));
     }
 
-    // Reload and notify registered screens.
-    private Cart refreshCart() throws Exception {
-
-        Cart cart = cartRepository.getCart(studentId);
+    // Tell registered screens about the new cart.
+    private Cart publish(Cart cart) {
 
         notifyCartUpdated(cart);
 

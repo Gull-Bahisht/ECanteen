@@ -23,6 +23,7 @@ import com.example.e_canteen.model.OrderSummary;
 import com.example.e_canteen.model.PaymentStatus;
 import com.example.e_canteen.repository.OrderRepository;
 import com.example.e_canteen.util.OrderUi;
+import com.example.e_canteen.util.StaffOrderActions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -202,6 +203,7 @@ public class StaffOrdersFragment extends Fragment {
                 .setText("Total: " + OrderUi.money(o.totalAmount));
 
         bindAdvanceButton(row, o);
+        bindUnpaidActions(row, o);
 
         TextView tvPayment = row.findViewById(R.id.tvStaffPaymentStatus);
         Button btnReview = row.findViewById(R.id.btnStaffReviewPayment);
@@ -243,6 +245,32 @@ public class StaffOrdersFragment extends Fragment {
             intent.putExtra(ReceiptReviewActivity.EXTRA_ORDER_ID, o.orderId);
             startActivity(intent);
         });
+    }
+
+    // Orders with no receipt to review: request one, or cancel the order.
+    private void bindUnpaidActions(View row, OrderSummary o) {
+
+        View box = row.findViewById(R.id.llStaffUnpaidActions);
+
+        if (!StaffOrderActions.needsReceipt(o)) {
+            box.setVisibility(View.GONE);
+            return;
+        }
+
+        SharedPreferences prefs = requireActivity().getSharedPreferences(
+                "ECanteenSession", Context.MODE_PRIVATE);
+
+        String token = prefs.getString("ACCESS_TOKEN", null);
+
+        box.setVisibility(View.VISIBLE);
+
+        row.findViewById(R.id.btnStaffRequestReceipt).setOnClickListener(v ->
+                StaffOrderActions.requestReceipt(
+                        requireActivity(), token, o, null));
+
+        row.findViewById(R.id.btnStaffCancelOrder).setOnClickListener(v ->
+                StaffOrderActions.cancelOrder(
+                        requireActivity(), token, o, this::loadOrders));
     }
 
     // The next step for a paid order: Confirmed -> Preparing -> Ready -> Completed

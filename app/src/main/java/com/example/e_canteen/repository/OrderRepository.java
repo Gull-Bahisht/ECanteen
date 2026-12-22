@@ -53,14 +53,14 @@ public class OrderRepository {
 
         return fetch("/rest/v1/orders?student_id=eq." + studentId
                 + "&select=" + ORDER_SELECT
-                + "&order=created_at.desc");
+                + "&order=created_at.desc&limit=100");
     }
 
     /** All orders (staff only - enforced by row level security). */
     public List<OrderSummary> getAllOrders() throws Exception {
 
         return fetch("/rest/v1/orders?select=" + ORDER_SELECT
-                + "&order=created_at.desc");
+                + "&order=created_at.desc&limit=300");
     }
 
     public OrderSummary getOrder(String orderId) throws Exception {
@@ -200,7 +200,7 @@ public class OrderRepository {
     public void uploadReceiptImage(String path, byte[] jpegBytes)
             throws Exception {
 
-        OkHttpClient client = new OkHttpClient();
+        OkHttpClient client = SupabaseClient.http();
 
         Request request = new Request.Builder()
                 .url(SupabaseConfig.PROJECT_URL
@@ -253,6 +253,30 @@ public class OrderRepository {
 
         SupabaseClient.requestArray(
                 "/rest/v1/rpc/review_payment",
+                "POST", body, accessToken, null);
+    }
+
+    /** Staff: sends the student a reminder to upload a payment receipt. */
+    public void requestPaymentReceipt(String orderId) throws Exception {
+
+        JSONObject body = new JSONObject();
+        body.put("p_order_id", orderId);
+
+        SupabaseClient.requestArray(
+                "/rest/v1/rpc/request_payment_receipt",
+                "POST", body, accessToken, null);
+    }
+
+    /** Staff: cancels an unpaid order (a reason is required). */
+    public void cancelUnpaidOrder(String orderId, String reason)
+            throws Exception {
+
+        JSONObject body = new JSONObject();
+        body.put("p_order_id", orderId);
+        body.put("p_reason", reason);
+
+        SupabaseClient.requestArray(
+                "/rest/v1/rpc/cancel_unpaid_order",
                 "POST", body, accessToken, null);
     }
 

@@ -67,4 +67,16 @@
         android:gravity="center"
         android:textColor="#FFFFFF"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/btnDashOrderSecondary"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_card"
+        android:gravity="center"
+        android:text="Cancel order"
+        android:textColor="@color/error"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </LinearLayout>

@@ -27,6 +27,9 @@ public final class SessionManager {
 
     public static void logout(Activity activity) {
 
+        com.example.e_canteen.notification.NotificationCenter
+                .getInstance().reset();
+
         activity.getSharedPreferences("ECanteenSession", Context.MODE_PRIVATE)
                 .edit()
                 .clear()

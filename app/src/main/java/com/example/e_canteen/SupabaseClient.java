@@ -1,16 +1,9 @@
-
 package com.example.e_canteen;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
 
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -18,126 +11,145 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 
+/**
+ * All Supabase HTTP calls go through ONE shared OkHttpClient.
+ *
+ * Re-using the client keeps connections open (HTTP/2, keep-alive), so only the
+ * first request pays for the TCP + TLS handshake. Previously every request
+ * built a new client / connection, which made each call noticeably slower.
+ */
 public class SupabaseClient {
 
-    private static final int TIMEOUT = 15000;
+    private static final MediaType JSON =
+            MediaType.get("application/json; charset=utf-8");
 
-    private static JSONObject request(
+    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build();
+
+    /** The shared client (also used for image uploads). */
+    public static OkHttpClient http() {
+        return HTTP;
+    }
+
+    // ------------------------------------------------------------------
+    // Core
+    // ------------------------------------------------------------------
+
+    private static final class Result {
+        final int code;
+        final String text;
+
+        Result(int code, String text) {
+            this.code = code;
+            this.text = text;
+        }
+
+        boolean ok() {
+            return code >= 200 && code < 300;
+        }
+    }
+
+    private static Result execute(
             String endpoint,
             String method,
             JSONObject body,
-            String accessToken
+            String accessToken,
+            String prefer
     ) throws Exception {
 
-        URL url = new URL(
-                SupabaseConfig.PROJECT_URL + endpoint
-        );
-
-        HttpURLConnection connection =
-                (HttpURLConnection) url.openConnection();
-
-        connection.setRequestMethod(method);
-        connection.setConnectTimeout(TIMEOUT);
-        connection.setReadTimeout(TIMEOUT);
-
-        connection.setRequestProperty(
-                "apikey",
-                SupabaseConfig.PUBLISHABLE_KEY
-        );
-
-        connection.setRequestProperty(
-                "Content-Type",
-                "application/json"
-        );
-
-        connection.setRequestProperty(
-                "Accept",
-                "application/json"
-        );
+        Request.Builder builder = new Request.Builder()
+                .url(SupabaseConfig.PROJECT_URL + endpoint)
+                .addHeader("apikey", SupabaseConfig.PUBLISHABLE_KEY)
+                .addHeader("Accept", "application/json");
 
         if (accessToken != null) {
-            connection.setRequestProperty(
-                    "Authorization",
-                    "Bearer " + accessToken
-            );
+            builder.addHeader("Authorization", "Bearer " + accessToken);
         }
 
-        if (body != null) {
-            connection.setDoOutput(true);
-
-            try (OutputStream output =
-                         connection.getOutputStream()) {
-
-                output.write(
-                        body.toString().getBytes(StandardCharsets.UTF_8)
-                );
-            }
+        if (prefer != null && !prefer.isEmpty()) {
+            builder.addHeader("Prefer", prefer);
         }
 
-        int responseCode = connection.getResponseCode();
+        RequestBody requestBody = body == null
+                ? null
+                : RequestBody.create(body.toString(), JSON);
 
-        InputStream stream = responseCode >= 200
-                && responseCode < 300
-                ? connection.getInputStream()
-                : connection.getErrorStream();
+        switch (method.toUpperCase()) {
 
-        StringBuilder response = new StringBuilder();
+            case "GET":
+                builder.get();
+                break;
 
-        if (stream != null) {
-            try (BufferedReader reader =
-                         new BufferedReader(
-                                 new InputStreamReader(
-                                         stream,
-                                         StandardCharsets.UTF_8
-                                 ))) {
+            case "POST":
+                builder.post(requestBody != null
+                        ? requestBody
+                        : RequestBody.create("", JSON));
+                break;
 
-                String line;
-
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
+            case "PATCH":
+                if (requestBody == null) {
+                    throw new IllegalArgumentException(
+                            "PATCH requires a request body");
                 }
-            }
+                builder.patch(requestBody);
+                break;
+
+            case "DELETE":
+                builder.delete();
+                break;
+
+            default:
+                throw new IllegalArgumentException(
+                        "Unsupported HTTP method: " + method);
         }
 
-        connection.disconnect();
+        try (Response response = HTTP.newCall(builder.build()).execute()) {
 
-        String responseText = response.toString();
+            String text = response.body() != null
+                    ? response.body().string()
+                    : "";
 
-        if (responseCode < 200 || responseCode >= 300) {
-            String message = "Request failed (" + responseCode + ")";
+            return new Result(response.code(), text);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Auth
+    // ------------------------------------------------------------------
+
+    private static JSONObject authRequest(
+            String endpoint, JSONObject body) throws Exception {
+
+        Result r = execute(endpoint, "POST", body, null, null);
+
+        if (!r.ok()) {
+            String message = "Request failed (" + r.code + ")";
 
             try {
-                JSONObject error = new JSONObject(responseText);
+                JSONObject error = new JSONObject(r.text);
 
-                message = error.optString(
-                        "msg",
-                        error.optString(
-                                "message",
-                                error.optString(
-                                        "error_description",
-                                        message
-                                )
-                        )
-                );
+                message = error.optString("msg",
+                        error.optString("message",
+                                error.optString("error_description",
+                                        message)));
 
             } catch (Exception ignored) {
-                if (!responseText.isEmpty()) {
-                    message = responseText;
+                if (!r.text.isEmpty()) {
+                    message = r.text;
                 }
             }
 
             throw new Exception(message);
         }
 
-        if (responseText.isEmpty()) {
-            return new JSONObject();
-        }
-
-        return new JSONObject(responseText);
+        return r.text.isEmpty() ? new JSONObject() : new JSONObject(r.text);
     }
 
     // STUDENT REGISTRATION
-
     public static JSONObject registerStudent(
             String name,
             String email,
@@ -147,127 +159,56 @@ public class SupabaseClient {
     ) throws Exception {
 
         JSONObject metadata = new JSONObject();
-
         metadata.put("full_name", name);
         metadata.put("student_id", studentId);
         metadata.put("department", department);
 
         JSONObject body = new JSONObject();
-
         body.put("email", email);
         body.put("password", password);
         body.put("data", metadata);
 
-        return request(
-                "/auth/v1/signup",
-                "POST",
-                body,
-                null
-        );
+        return authRequest("/auth/v1/signup", body);
     }
 
     // LOGIN
-
     public static JSONObject login(
             String email,
             String password
     ) throws Exception {
 
         JSONObject body = new JSONObject();
-
         body.put("email", email);
         body.put("password", password);
 
-        return request(
-                "/auth/v1/token?grant_type=password",
-                "POST",
-                body,
-                null
-        );
+        return authRequest("/auth/v1/token?grant_type=password", body);
     }
 
+    // ------------------------------------------------------------------
+    // Data
+    // ------------------------------------------------------------------
+
     // GET USER PROFILE ROLE
-
-
-
     public static String getUserRole(
             String userId,
             String accessToken
     ) throws Exception {
 
-        URL url = new URL(
-                SupabaseConfig.PROJECT_URL
-                        + "/rest/v1/profiles?id=eq."
-                        + userId
-                        + "&select=role"
-        );
-
-        HttpURLConnection connection =
-                (HttpURLConnection) url.openConnection();
-
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(TIMEOUT);
-        connection.setReadTimeout(TIMEOUT);
-
-        connection.setRequestProperty(
-                "apikey",
-                SupabaseConfig.PUBLISHABLE_KEY
-        );
-
-        connection.setRequestProperty(
-                "Authorization",
-                "Bearer " + accessToken
-        );
-
-        connection.setRequestProperty(
-                "Accept",
-                "application/json"
-        );
-
-        int responseCode = connection.getResponseCode();
-
-        InputStream stream = responseCode >= 200
-                && responseCode < 300
-                ? connection.getInputStream()
-                : connection.getErrorStream();
-
-        StringBuilder response = new StringBuilder();
-
-        if (stream != null) {
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(
-                            stream,
-                            StandardCharsets.UTF_8
-                    ))) {
-
-                String line;
-
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
-                }
-            }
-        }
-
-        connection.disconnect();
-
-        String responseText = response.toString();
+        Result r = execute(
+                "/rest/v1/profiles?id=eq." + userId + "&select=role",
+                "GET", null, accessToken, null);
 
         // Show the actual Supabase error instead of hiding it.
-        if (responseCode < 200 || responseCode >= 300) {
-            throw new Exception(
-                    "Profile request failed. HTTP "
-                            + responseCode
-                            + ": "
-                            + responseText
-            );
+        if (!r.ok()) {
+            throw new Exception("Profile request failed. HTTP "
+                    + r.code + ": " + r.text);
         }
 
-        JSONArray profiles = new JSONArray(responseText);
+        JSONArray profiles = new JSONArray(r.text);
 
         if (profiles.length() == 0) {
             throw new Exception(
-                    "User profile not found. User ID: " + userId
-            );
+                    "User profile not found. User ID: " + userId);
         }
 
         return profiles.getJSONObject(0).getString("role");
@@ -279,76 +220,16 @@ public class SupabaseClient {
             String accessToken
     ) throws Exception {
 
-        URL url = new URL(
-                SupabaseConfig.PROJECT_URL + endpoint
-        );
-
-        HttpURLConnection connection =
-                (HttpURLConnection) url.openConnection();
-
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(TIMEOUT);
-        connection.setReadTimeout(TIMEOUT);
-
-        connection.setRequestProperty(
-                "apikey",
-                SupabaseConfig.PUBLISHABLE_KEY
-        );
-
-        connection.setRequestProperty(
-                "Authorization",
-                "Bearer " + accessToken
-        );
-
-        connection.setRequestProperty(
-                "Accept",
-                "application/json"
-        );
-
-        int responseCode = connection.getResponseCode();
-
-        InputStream stream = responseCode >= 200
-                && responseCode < 300
-                ? connection.getInputStream()
-                : connection.getErrorStream();
-
-        StringBuilder response = new StringBuilder();
-
-        if (stream != null) {
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(
-                            stream,
-                            StandardCharsets.UTF_8))) {
-
-                String line;
-
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
-                }
-            }
-        }
-
-        connection.disconnect();
-
-        String responseText = response.toString();
-
-        if (responseCode < 200 || responseCode >= 300) {
-            throw new Exception(
-                    "Supabase request failed. HTTP "
-                            + responseCode + ": " + responseText
-            );
-        }
-
-        return new JSONArray(responseText);
+        return requestArray(endpoint, "GET", null, accessToken, null);
     }
-
 
     public static JSONObject getUserProfile(
             String userId, String accessToken) throws Exception {
 
         String endpoint =
                 "/rest/v1/profiles?id=eq." + userId
-                        + "&select=id,full_name,email,role,student_id,department,employee_id,phone_number";
+                        + "&select=id,full_name,email,role,student_id,"
+                        + "department,employee_id,phone_number";
 
         JSONArray profiles = getArray(endpoint, accessToken);
 
@@ -359,7 +240,7 @@ public class SupabaseClient {
         return profiles.getJSONObject(0);
     }
 
-    // REUSABLE SUPABASE TABLE REQUEST
+    // REUSABLE SUPABASE TABLE / RPC REQUEST
     public static JSONArray requestArray(
             String endpoint,
             String method,
@@ -368,88 +249,17 @@ public class SupabaseClient {
             String prefer
     ) throws Exception {
 
-        OkHttpClient client = new OkHttpClient();
+        Result r = execute(endpoint, method, body, accessToken, prefer);
 
-        MediaType jsonType = MediaType.get(
-                "application/json; charset=utf-8"
-        );
-
-        Request.Builder builder = new Request.Builder()
-                .url(SupabaseConfig.PROJECT_URL + endpoint)
-                .addHeader(
-                        "apikey",
-                        SupabaseConfig.PUBLISHABLE_KEY
-                )
-                .addHeader(
-                        "Authorization",
-                        "Bearer " + accessToken
-                )
-                .addHeader("Accept", "application/json");
-
-        if (prefer != null && !prefer.isEmpty()) {
-            builder.addHeader("Prefer", prefer);
+        if (!r.ok()) {
+            throw new Exception("Supabase request failed. HTTP "
+                    + r.code + ": " + r.text);
         }
 
-        RequestBody requestBody = body == null
-                ? null
-                : RequestBody.create(body.toString(), jsonType);
-
-        switch (method.toUpperCase()) {
-
-            case "GET":
-                builder.get();
-                break;
-
-            case "POST":
-                builder.post(
-                        requestBody != null
-                                ? requestBody
-                                : RequestBody.create("", jsonType)
-                );
-                break;
-
-            case "PATCH":
-                if (requestBody == null) {
-                    throw new IllegalArgumentException(
-                            "PATCH requires a request body"
-                    );
-                }
-                builder.patch(requestBody);
-                break;
-
-            case "DELETE":
-                builder.delete();
-                break;
-
-            default:
-                throw new IllegalArgumentException(
-                        "Unsupported HTTP method: " + method
-                );
+        if (r.text.isEmpty()) {
+            return new JSONArray();
         }
 
-        Request request = builder.build();
-
-        try (Response response = client.newCall(request).execute()) {
-
-            String responseText = response.body() != null
-                    ? response.body().string()
-                    : "";
-
-            if (!response.isSuccessful()) {
-                throw new Exception(
-                        "Supabase request failed. HTTP "
-                                + response.code()
-                                + ": "
-                                + responseText
-                );
-            }
-
-            if (responseText.isEmpty()) {
-                return new JSONArray();
-            }
-
-            return new JSONArray(responseText);
-        }
+        return new JSONArray(r.text);
     }
-
 }

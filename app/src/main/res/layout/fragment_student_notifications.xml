@@ -12,9 +12,20 @@
         android:orientation="vertical"
         android:padding="18dp">
 
+        <TextView
+            android:id="@+id/btnBackFromNotifications"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:text="‹   Back"
+            android:textColor="@color/deep_green"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_header_gradient"
             android:orientation="vertical"
             android:padding="22dp">
@@ -46,152 +57,47 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:text="Today"
-            android:textColor="@color/dark_text"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <!-- Notification 1 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/tvNotificationsSummary"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="●  ORDER UPDATE"
+                android:layout_weight="1"
+                android:textColor="@color/secondary_text"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnMarkAllRead"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:gravity="center_vertical"
+                android:text="Mark all as read"
                 android:textColor="@color/fresh_green"
-                android:textSize="11sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Your order is being prepared!"
-                android:textColor="@color/dark_text"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:text="Order #ECN-2026-00414 is now being prepared. Get ready for pickup!"
-                android:textColor="@color/secondary_text"
-                android:textSize="13sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="9dp"
-                android:text="10:15 AM"
-                android:textColor="@color/secondary_text"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <!-- Notification 2 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="●  PAYMENT UPDATE"
-                android:textColor="@color/success"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Payment successfully verified"
-                android:textColor="@color/dark_text"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:text="Your payment for order #ECN-2026-00414 has been verified."
-                android:textColor="@color/secondary_text"
-                android:textSize="13sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="9dp"
-                android:text="10:08 AM"
-                android:textColor="@color/secondary_text"
-                android:textSize="11sp" />
         </LinearLayout>
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:text="Earlier"
-            android:textColor="@color/dark_text"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <!-- Notification 3 -->
-        <LinearLayout
+            android:id="@+id/tvNotificationsEmpty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:layout_marginTop="30dp"
+            android:gravity="center"
+            android:text="Loading notifications..."
+            android:textColor="@color/secondary_text"
+            android:textSize="14sp" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="●  PICKUP REMINDER"
-                android:textColor="@color/warning"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Your pickup is scheduled"
-                android:textColor="@color/dark_text"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:text="Remember to collect your order during your selected pickup slot."
-                android:textColor="@color/secondary_text"
-                android:textSize="13sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="9dp"
-                android:text="Yesterday"
-                android:textColor="@color/secondary_text"
-                android:textSize="11sp" />
-        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/llNotifications"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
         <View
             android:layout_width="match_parent"

@@ -21,6 +21,7 @@ import com.example.e_canteen.model.PaymentStatus;
 import com.example.e_canteen.repository.OrderRepository;
 import com.example.e_canteen.util.OrderUi;
 import com.example.e_canteen.util.SessionManager;
+import com.example.e_canteen.util.StaffOrderActions;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -282,6 +283,8 @@ public class StaffDashboardFragment extends Fragment {
         btn.setAlpha(1f);
         btn.setOnClickListener(null);
         btn.setClickable(false);
+        row.findViewById(R.id.btnDashOrderSecondary)
+                .setVisibility(View.GONE);
 
         String status = o.orderStatus == null ? "" : o.orderStatus;
 
@@ -300,10 +303,18 @@ public class StaffDashboardFragment extends Fragment {
                         startActivity(intent);
                     });
                 } else {
-                    btn.setText(o.hasReceipt()
-                            ? "Payment rejected - waiting for new receipt"
-                            : "Waiting for payment receipt");
-                    btn.setAlpha(0.5f);
+                    // nothing to review: ask for a receipt, or cancel
+                    btn.setText("Request Payment Receipt");
+                    enable(btn, v -> StaffOrderActions.requestReceipt(
+                            requireActivity(), token, o, null));
+
+                    TextView cancel =
+                            row.findViewById(R.id.btnDashOrderSecondary);
+                    cancel.setVisibility(View.VISIBLE);
+                    cancel.setOnClickListener(v ->
+                            StaffOrderActions.cancelOrder(
+                                    requireActivity(), token, o,
+                                    this::loadOrders));
                 }
                 break;
 

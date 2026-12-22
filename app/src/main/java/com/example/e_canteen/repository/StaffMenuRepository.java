@@ -164,7 +164,7 @@ public class StaffMenuRepository {
                         jpegBytes, MediaType.get("image/jpeg")))
                 .build();
 
-        try (Response response = new OkHttpClient().newCall(request).execute()) {
+        try (Response response = SupabaseClient.http().newCall(request).execute()) {
 
             if (!response.isSuccessful()) {
                 String body = response.body() != null

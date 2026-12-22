@@ -1,4 +1,3 @@
-
 package com.example.e_canteen;
 
 import android.app.Activity;
@@ -20,8 +19,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.e_canteen.controller.CartController;
 import com.example.e_canteen.controller.MenuController;
@@ -42,6 +39,7 @@ public class StudentMenuFragment extends Fragment {
     private EditText etMenuSearch;
 
     private FoodAdapter foodAdapter;
+    private LinearLayout foodContainer;
     private MenuController menuController;
     private CartController cartController;
 
@@ -129,22 +127,35 @@ public class StudentMenuFragment extends Fragment {
         executor = Executors.newSingleThreadExecutor();
     }
 
+    // The menu sits inside a ScrollView, so every row is shown anyway.
+    // A plain vertical list is used instead of a RecyclerView, which could
+    // cut the list short when nested in a ScrollView. The adapter is still
+    // used to create and fill each row.
     private void setupRecyclerView() {
 
-        RecyclerView recyclerView =
-                rootView.findViewById(R.id.rvFoodItems);
-
-        recyclerView.setLayoutManager(
-                new LinearLayoutManager(requireContext())
-        );
+        foodContainer = rootView.findViewById(R.id.llFoodItems);
 
         foodAdapter = new FoodAdapter(
                 categoryNames,
                 this::addFoodToCart
         );
+    }
 
-        recyclerView.setAdapter(foodAdapter);
-        recyclerView.setNestedScrollingEnabled(false);
+    private void renderFoodItems(List<FoodItem> items) {
+
+        foodContainer.removeAllViews();
+
+        foodAdapter.setFoodItems(items);
+
+        for (int i = 0; i < foodAdapter.getItemCount(); i++) {
+
+            FoodAdapter.FoodViewHolder holder =
+                    foodAdapter.createViewHolder(foodContainer, 0);
+
+            foodAdapter.bindViewHolder(holder, i);
+
+            foodContainer.addView(holder.itemView);
+        }
     }
 
     // ADD FOOD TO THE STUDENT'S SUPABASE CART
@@ -201,7 +212,8 @@ public class StudentMenuFragment extends Fragment {
                     requireActivity().runOnUiThread(() ->
                             Toast.makeText(
                                     requireContext(),
-                                    "Failed to add item: " + e.getMessage(),
+                                    "Failed to add item: "
+                                            + com.example.e_canteen.repository.OrderRepository.friendlyError(e),
                                     Toast.LENGTH_LONG
                             ).show()
                     );
@@ -232,20 +244,62 @@ public class StudentMenuFragment extends Fragment {
         });
     }
 
+    // The menu from the last visit. Shown instantly when the student comes
+    // back to this tab, then refreshed in the background.
+    private static List<FoodCategory> cachedCategories = null;
+    private static List<FoodItem> cachedItems = null;
+    private static long cachedAt = 0;
+
+    private static final long MENU_FRESH_MS = 30_000;
+
     private void loadMenu() {
 
-        tvMenuMessage.setVisibility(View.VISIBLE);
-        tvMenuMessage.setText("Loading menu...");
+        boolean haveCache = cachedCategories != null && cachedItems != null;
+
+        if (haveCache) {
+            applyMenu(cachedCategories, cachedItems);
+
+            // Recent enough: no need to ask the server again.
+            if (System.currentTimeMillis() - cachedAt < MENU_FRESH_MS) {
+                return;
+            }
+        } else {
+            tvMenuMessage.setVisibility(View.VISIBLE);
+            tvMenuMessage.setText("Loading menu...");
+        }
 
         executor.execute(() -> {
 
             try {
 
+                // Fetch categories and items at the same time.
+                final List<FoodItem>[] itemsHolder = new List[1];
+                final Exception[] itemsError = new Exception[1];
+
+                Thread itemsThread = new Thread(() -> {
+                    try {
+                        itemsHolder[0] = menuController.getAvailableFoodItems();
+                    } catch (Exception e) {
+                        itemsError[0] = e;
+                    }
+                });
+
+                itemsThread.start();
+
                 List<FoodCategory> categories =
                         menuController.getCategories();
 
-                List<FoodItem> foodItems =
-                        menuController.getAvailableFoodItems();
+                itemsThread.join();
+
+                if (itemsError[0] != null) {
+                    throw itemsError[0];
+                }
+
+                List<FoodItem> foodItems = itemsHolder[0];
+
+                cachedCategories = categories;
+                cachedItems = foodItems;
+                cachedAt = System.currentTimeMillis();
 
                 Activity activity = getActivity();
 
@@ -260,29 +314,14 @@ public class StudentMenuFragment extends Fragment {
                         return;
                     }
 
-                    allFoodItems.clear();
-                    allFoodItems.addAll(foodItems);
-
-                    categoryNames.clear();
-
-                    for (FoodCategory category : categories) {
-
-                        categoryNames.put(
-                                category.getCategoryId(),
-                                category.getCategoryName()
-                        );
-                    }
-
-                    createCategoryChips(categories);
-
-                    applyFilters();
+                    applyMenu(categories, foodItems);
                 });
 
             } catch (Exception e) {
 
                 Activity activity = getActivity();
 
-                if (activity != null) {
+                if (activity != null && !haveCache) {
 
                     activity.runOnUiThread(() -> {
 
@@ -308,6 +347,27 @@ public class StudentMenuFragment extends Fragment {
                 }
             }
         });
+    }
+
+    private void applyMenu(List<FoodCategory> categories,
+                           List<FoodItem> foodItems) {
+
+        allFoodItems.clear();
+        allFoodItems.addAll(foodItems);
+
+        categoryNames.clear();
+
+        for (FoodCategory category : categories) {
+
+            categoryNames.put(
+                    category.getCategoryId(),
+                    category.getCategoryName()
+            );
+        }
+
+        createCategoryChips(categories);
+
+        applyFilters();
     }
 
     private void createCategoryChips(List<FoodCategory> categories) {
@@ -424,7 +484,7 @@ public class StudentMenuFragment extends Fragment {
                         searchText
                 );
 
-        foodAdapter.setFoodItems(filteredItems);
+        renderFoodItems(filteredItems);
 
         if (filteredItems.isEmpty()) {
 
@@ -476,5 +536,6 @@ public class StudentMenuFragment extends Fragment {
         categoryContainer = null;
         etMenuSearch = null;
         foodAdapter = null;
+        foodContainer = null;
     }
 }

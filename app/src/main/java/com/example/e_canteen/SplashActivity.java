@@ -22,7 +22,7 @@ public class SplashActivity extends Activity {
 
         setContentView(R.layout.activity_splash);
 
-        handler.postDelayed(openWelcome, 1500);
+        handler.postDelayed(openWelcome, 900);
     }
 
     @Override

@@ -110,14 +110,13 @@
             android:textSize="14sp"
             android:visibility="visible"/>
 
-        <!-- Dynamic food items -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvFoodItems"
+        <!-- Dynamic food items (filled in by StudentMenuFragment) -->
+        <LinearLayout
+            android:id="@+id/llFoodItems"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:nestedScrollingEnabled="false"
-            android:overScrollMode="never"/>
+            android:orientation="vertical"/>
 
         <View
             android:layout_width="match_parent"

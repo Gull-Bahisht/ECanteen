@@ -12,16 +12,21 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.example.e_canteen.model.Notification;
+import com.example.e_canteen.notification.NotificationCenter;
+import com.example.e_canteen.notification.NotificationObserver;
 import com.example.e_canteen.util.SessionManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class StudentProfileFragment extends Fragment {
+public class StudentProfileFragment extends Fragment
+        implements NotificationObserver {
 
     private TextView tvAvatar;
     private TextView tvHeaderName;
@@ -29,6 +34,7 @@ public class StudentProfileFragment extends Fragment {
     private TextView tvFullName;
     private TextView tvEmail;
     private TextView tvPhone;
+    private TextView btnNotifications;
 
     private ExecutorService executor;
 
@@ -51,6 +57,13 @@ public class StudentProfileFragment extends Fragment {
         tvFullName = view.findViewById(R.id.tvStudentFullName);
         tvEmail = view.findViewById(R.id.tvStudentEmail);
         tvPhone = view.findViewById(R.id.tvStudentPhone);
+
+        btnNotifications = view.findViewById(R.id.btnStudentNotifications);
+        btnNotifications.setOnClickListener(v -> {
+            if (getActivity() instanceof StudentMainActivity) {
+                ((StudentMainActivity) getActivity()).openNotifications();
+            }
+        });
 
         view.findViewById(R.id.btnStudentLogout).setOnClickListener(v ->
                 SessionManager.confirmLogout(requireActivity()));
@@ -131,6 +144,32 @@ public class StudentProfileFragment extends Fragment {
     }
 
     @Override
+    public void onStart() {
+        super.onStart();
+        NotificationCenter.getInstance().registerObserver(this);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        NotificationCenter.getInstance().removeObserver(this);
+    }
+
+    // Observer: show how many notifications are unread on the row.
+    @Override
+    public void onNotificationsChanged(List<Notification> notifications,
+                                       int unreadCount) {
+
+        if (btnNotifications == null) {
+            return;
+        }
+
+        btnNotifications.setText(unreadCount > 0
+                ? "Notifications  (" + unreadCount + " new)               ›"
+                : "Notifications                         ›");
+    }
+
+    @Override
     public void onDestroyView() {
         super.onDestroyView();
 
@@ -145,5 +184,6 @@ public class StudentProfileFragment extends Fragment {
         tvFullName = null;
         tvEmail = null;
         tvPhone = null;
+        btnNotifications = null;
     }
 }

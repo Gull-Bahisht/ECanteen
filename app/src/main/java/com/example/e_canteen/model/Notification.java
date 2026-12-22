@@ -9,6 +9,7 @@ public class Notification {
     private String message;
     private NotificationType notificationType;
     private boolean isRead;
+    private String createdAt;
 
     public Notification(String notificationId,
                         String studentId,
@@ -23,6 +24,24 @@ public class Notification {
         this.message = message;
         this.notificationType = notificationType;
         this.isRead = isRead;
+    }
+
+    public Notification(String notificationId,
+                        String studentId,
+                        String orderId,
+                        String message,
+                        NotificationType notificationType,
+                        boolean isRead,
+                        String createdAt) {
+
+        this(notificationId, studentId, orderId, message,
+                notificationType, isRead);
+        this.createdAt = createdAt;
+    }
+
+    /** ISO timestamp from the server (may be null). */
+    public String getCreatedAt() {
+        return createdAt;
     }
 
     public String getNotificationId() {
